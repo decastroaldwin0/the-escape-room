@@ -1566,6 +1566,11 @@ button {
   color: #ffd5a5;
 }
 
+.game-hotspot-collectible {
+  border-color: #ffe0a6;
+  color: #ffe0a6;
+}
+
 .game-hotspot-label {
   position: absolute;
   top: calc(100% + 7px);
@@ -1615,7 +1620,7 @@ button {
 
 .game-footer {
   display: grid;
-  grid-template-columns: minmax(205px, 0.95fr) minmax(250px, 1.35fr) auto;
+  grid-template-columns: minmax(320px, 1.15fr) minmax(250px, 1.35fr) auto;
   gap: 11px;
   margin-top: 15px;
 }
@@ -1660,18 +1665,58 @@ button {
 
 .game-inventory-slots {
   display: flex;
+  flex: 0 0 auto;
   gap: 5px;
 }
 
 .game-inventory-slot {
   display: grid;
-  width: 34px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
   place-items: center;
-  border: 2px dashed #536475;
+  padding: 4px;
+  border: 2px solid #536475;
   border-radius: 6px;
   background: #121d28;
   color: #788793;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.game-inventory-slot.is-empty {
+  border-style: dashed;
+  cursor: default;
+}
+
+.game-inventory-slot:not(.is-empty) {
+  cursor: pointer;
+}
+
+.game-inventory-slot:not(.is-empty):hover {
+  transform: translateY(-2px);
+  border-color: #c28d50;
+}
+
+.game-inventory-slot[aria-pressed="true"] {
+  border-color: #ffc274;
+  background: #493820;
+  box-shadow: 0 0 0 2px rgb(255 194 116 / 32%);
+}
+
+.game-inventory-slot:focus-visible {
+  outline: 3px solid #ffd080;
+  outline-offset: 3px;
+}
+
+.game-inventory-item-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 50%));
 }
 
 .game-inventory-slot span {
@@ -1949,8 +1994,8 @@ button {
   }
 
   .game-inventory-slot {
-    width: 31px;
-    height: 33px;
+    width: 37px;
+    height: 37px;
   }
 
   .game-feedback p {

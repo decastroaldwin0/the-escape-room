@@ -1,3 +1,5 @@
+import type { InventoryItemId, ItemUseRule } from "./items";
+
 export type RoomHotspot = {
   id: string;
   name: string;
@@ -6,6 +8,8 @@ export type RoomHotspot = {
   y: number;
   approach: RoomPosition;
   kind: "object" | "exit";
+  collectsItemId?: InventoryItemId;
+  itemUses?: ItemUseRule[];
 };
 
 export type RoomPosition = {
@@ -52,6 +56,34 @@ export const rooms: Room[] = [
         kind: "object",
       },
       {
+        id: "small-metal-key",
+        name: "Small Metal Key",
+        description: "A small key lies beside the lower bunk.",
+        x: 15,
+        y: 72,
+        approach: { x: 25, y: 84 },
+        kind: "object",
+        collectsItemId: "small-metal-key",
+      },
+      {
+        id: "ventilation-panel",
+        name: "Ventilation Panel",
+        description:
+          "A metal cover blocks the ventilation shaft. Its screws are still in place.",
+        x: 50,
+        y: 30,
+        approach: { x: 50, y: 77 },
+        kind: "object",
+        itemUses: [
+          {
+            itemId: "screwdriver",
+            successTitle: "SCREWDRIVER FITS",
+            successMessage:
+              "The screwdriver fits the panel screws. The cover stays in place for now; puzzle actions are not active yet.",
+          },
+        ],
+      },
+      {
         id: "locker",
         name: "Storage Locker",
         description:
@@ -60,6 +92,14 @@ export const rooms: Room[] = [
         y: 58,
         approach: { x: 56, y: 85 },
         kind: "object",
+        itemUses: [
+          {
+            itemId: "small-metal-key",
+            successTitle: "KEY FITS",
+            successMessage:
+              "The key fits the locker, but its container mechanism is not active yet.",
+          },
+        ],
       },
       {
         id: "exit",
@@ -112,6 +152,16 @@ export const rooms: Room[] = [
         kind: "object",
       },
       {
+        id: "security-keycard",
+        name: "Security Keycard",
+        description: "A security keycard rests on the control desk.",
+        x: 75,
+        y: 70,
+        approach: { x: 70, y: 87 },
+        kind: "object",
+        collectsItemId: "security-keycard",
+      },
+      {
         id: "exit",
         name: "Laboratory Access Door",
         description:
@@ -120,6 +170,14 @@ export const rooms: Room[] = [
         y: 50,
         approach: { x: 80, y: 84 },
         kind: "exit",
+        itemUses: [
+          {
+            itemId: "security-keycard",
+            successTitle: "CARD RECOGNIZED",
+            successMessage:
+              "The reader recognizes the keycard, but the access system is still offline and the door remains locked.",
+          },
+        ],
       },
     ],
   },
@@ -142,6 +200,16 @@ export const rooms: Room[] = [
         kind: "object",
       },
       {
+        id: "electrical-fuse",
+        name: "Electrical Fuse",
+        description: "A spare fuse is tucked among the tools on the workbench.",
+        x: 33,
+        y: 68,
+        approach: { x: 34, y: 85 },
+        kind: "object",
+        collectsItemId: "electrical-fuse",
+      },
+      {
         id: "generator",
         name: "Main Generator",
         description:
@@ -160,6 +228,14 @@ export const rooms: Room[] = [
         y: 48,
         approach: { x: 66, y: 80 },
         kind: "object",
+        itemUses: [
+          {
+            itemId: "electrical-fuse",
+            successTitle: "FUSE FITS",
+            successMessage:
+              "The fuse fits the empty holder. The power circuit cannot be restored until its puzzle is implemented.",
+          },
+        ],
       },
       {
         id: "exit",
@@ -210,6 +286,16 @@ export const rooms: Room[] = [
         y: 78,
         approach: { x: 67, y: 90 },
         kind: "object",
+      },
+      {
+        id: "screwdriver",
+        name: "Screwdriver",
+        description: "A screwdriver has been left beside the door mechanism.",
+        x: 79,
+        y: 83,
+        approach: { x: 72, y: 91 },
+        kind: "object",
+        collectsItemId: "screwdriver",
       },
     ],
   },
