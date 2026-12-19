@@ -1,8 +1,9 @@
 # THE ESCAPE ROOM
 
 A Next.js escape-room game in progress. The current milestone includes an
-illustrated main menu, a how-to-play dialog, a no-saved-game message, and a
-temporary New Game destination.
+illustrated main menu and a playable room-navigation interface with interactive
+inspection placeholders. Puzzle, inventory, timer, and hint functionality are
+not active yet.
 
 ## Development
 
