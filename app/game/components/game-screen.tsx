@@ -2,13 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   getInventoryItem,
   inventoryItems,
   type InventoryItem,
   type InventoryItemId,
 } from "../data/items";
+import { gameConfig } from "../data/game-config";
+import { useHints } from "../hooks/use-hints";
 import { getCurrentObjective } from "../data/objectives";
 import { puzzleDefinitions, type PuzzleId } from "../data/puzzles";
 import { rooms, type RoomHotspot } from "../data/rooms";
@@ -26,6 +28,22 @@ type Feedback = {
   title: string;
   description: string;
 };
+
+type GameStatus = "playing" | "victory" | "game-over";
+
+type RevealedHint = {
+  objectiveId: string;
+  text: string;
+  step: number;
+};
+
+function formatTime(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(
+    remainingSeconds,
+  ).padStart(2, "0")}`;
+}
 
 function BackIcon() {
   return (
@@ -386,7 +404,119 @@ function VictoryOverlay() {
   );
 }
 
+function GameOverOverlay({ onRestart }: { onRestart: () => void }) {
+  return (
+    <div
+      aria-labelledby="game-over-title"
+      aria-modal="true"
+      className="game-over"
+      role="dialog"
+    >
+      <div aria-hidden="true" className="game-over-mark">
+        <span>!</span>
+      </div>
+      <p className="game-over-kicker">FACILITY LOCKDOWN</p>
+      <h2 id="game-over-title">GAME OVER</h2>
+      <p className="game-over-description">
+        Time ran out before you could escape. Start again and see if you can
+        find your way out.
+      </p>
+      <button className="game-over-restart" onClick={onRestart} type="button">
+        RESTART
+      </button>
+    </div>
+  );
+}
+
+function HintPanel({
+  open,
+  objectiveTitle,
+  hintsRemaining,
+  revealedHint,
+  notice,
+  disabled,
+  onClose,
+  onReveal,
+}: {
+  open: boolean;
+  objectiveTitle: string;
+  hintsRemaining: number;
+  revealedHint: RevealedHint | null;
+  notice: string | null;
+  disabled: boolean;
+  onClose: () => void;
+  onReveal: () => void;
+}) {
+  return (
+    <section
+      aria-hidden={!open}
+      aria-label="Hint panel"
+      className={`game-hint-panel${open ? " is-open" : ""}`}
+      id="game-hint-panel"
+      inert={!open}
+    >
+      <header className="game-hint-panel-header">
+        <div>
+          <span>FIELD NOTES</span>
+          <strong>{hintsRemaining} HINTS LEFT</strong>
+        </div>
+        <button
+          aria-label="Close hint panel"
+          className="game-hint-panel-close"
+          onClick={onClose}
+          type="button"
+        >
+          ×
+        </button>
+      </header>
+      <p className="game-hint-objective">{objectiveTitle}</p>
+      {revealedHint ? (
+        <div
+          className="game-hint-clue"
+          key={`${revealedHint.objectiveId}-${revealedHint.step}`}
+        >
+          <span>CLUE {revealedHint.step}</span>
+          <p>{revealedHint.text}</p>
+        </div>
+      ) : (
+        <p className="game-hint-placeholder">
+          Reveal a clue for your current objective.
+        </p>
+      )}
+      {notice ? (
+        <p className="game-hint-notice" role="status">
+          {notice}
+        </p>
+      ) : null}
+      {hintsRemaining === 0 ? (
+        <p className="game-hint-exhausted">
+          You have used all three hints for this playthrough.
+        </p>
+      ) : null}
+      <button
+        className="game-hint-reveal-button"
+        disabled={disabled || hintsRemaining === 0}
+        onClick={onReveal}
+        type="button"
+      >
+        {hintsRemaining === 0 ? "NO HINTS LEFT" : "REVEAL NEXT CLUE"}
+      </button>
+    </section>
+  );
+}
+
 export default function GameScreen() {
+  const [playthroughId, setPlaythroughId] = useState(0);
+
+  return (
+    <GameSession
+      key={playthroughId}
+      onRestart={() => setPlaythroughId((current) => current + 1)}
+    />
+  );
+}
+
+function GameSession({ onRestart }: { onRestart: () => void }) {
   const [roomIndex, setRoomIndex] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [activePuzzleId, setActivePuzzleId] = useState<PuzzleId | null>(null);
@@ -395,7 +525,14 @@ export default function GameScreen() {
   const [roomTransition, setRoomTransition] = useState<RoomTransition | null>(
     null,
   );
-  const [isVictory, setIsVictory] = useState(false);
+  const [gameStatus, setGameStatus] = useState<GameStatus>("playing");
+  const [remainingSeconds, setRemainingSeconds] = useState(
+    gameConfig.startingDurationSeconds,
+  );
+  const gameStatusRef = useRef<GameStatus>("playing");
+  const [hintPanelOpen, setHintPanelOpen] = useState(false);
+  const [revealedHint, setRevealedHint] = useState<RevealedHint | null>(null);
+  const [hintNotice, setHintNotice] = useState<string | null>(null);
   const room = rooms[roomIndex];
   const {
     collectedItemIds,
@@ -405,11 +542,38 @@ export default function GameScreen() {
     toggleSelectedItem,
   } = useInventory();
   const { isPuzzleSolved, solvePuzzle, solvedPuzzleIds } = usePuzzleProgress();
-  const gameplayLocked = roomTransition !== null || isVictory;
+  const { hintsRemaining, revealHint } = useHints();
+  const isVictory = gameStatus === "victory";
+  const isGameOver = gameStatus === "game-over";
+  const gameplayLocked = roomTransition !== null || gameStatus !== "playing";
   const objective = getCurrentObjective(room.id, {
     collectedItemIds,
     solvedPuzzleIds,
   });
+
+  useEffect(() => {
+    if (gameStatus !== "playing") return;
+
+    const deadline = Date.now() + gameConfig.startingDurationSeconds * 1000;
+    const updateRemainingTime = () => {
+      const nextRemaining = Math.max(
+        0,
+        Math.ceil((deadline - Date.now()) / 1000),
+      );
+      setRemainingSeconds((current) =>
+        current === nextRemaining ? current : nextRemaining,
+      );
+
+      if (nextRemaining === 0 && gameStatusRef.current === "playing") {
+        gameStatusRef.current = "game-over";
+        setGameStatus("game-over");
+      }
+    };
+
+    updateRemainingTime();
+    const timerId = window.setInterval(updateRemainingTime, 250);
+    return () => window.clearInterval(timerId);
+  }, [gameStatus]);
 
   useEffect(() => {
     if (!collectingItemId) return;
@@ -419,7 +583,7 @@ export default function GameScreen() {
   }, [collectingItemId]);
 
   useEffect(() => {
-    if (!roomTransition) return;
+    if (!roomTransition || gameStatus !== "playing") return;
 
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -458,11 +622,14 @@ export default function GameScreen() {
 
       if (roomTransition.phase === "fade-out") {
         if (roomTransition.targetRoomIndex === null) {
+          if (gameStatusRef.current !== "playing") return;
+
           setFeedback({
             title: "ESCAPE COMPLETE",
             description: "You made it out of the facility.",
           });
-          setIsVictory(true);
+          gameStatusRef.current = "victory";
+          setGameStatus("victory");
           setRoomTransition(null);
           return;
         }
@@ -473,6 +640,9 @@ export default function GameScreen() {
           solvedPuzzleIds,
         });
         setRoomIndex(roomTransition.targetRoomIndex);
+        setHintPanelOpen(false);
+        setRevealedHint(null);
+        setHintNotice(null);
         setFeedback({
           title: nextRoom.title.toUpperCase(),
           description: nextObjective.description,
@@ -485,7 +655,7 @@ export default function GameScreen() {
     }, durations[roomTransition.phase]);
 
     return () => window.clearTimeout(timeout);
-  }, [roomTransition, collectedItemIds, solvedPuzzleIds]);
+  }, [roomTransition, collectedItemIds, solvedPuzzleIds, gameStatus]);
 
   function findMissingPuzzle(requiredPuzzleIds?: readonly PuzzleId[]) {
     return requiredPuzzleIds?.find((puzzleId) => !isPuzzleSolved(puzzleId));
@@ -505,6 +675,12 @@ export default function GameScreen() {
     });
   }
 
+  function dismissHintForProgress() {
+    setHintPanelOpen(false);
+    setRevealedHint(null);
+    setHintNotice(null);
+  }
+
   function completePuzzle(puzzleId: PuzzleId) {
     if (gameplayLocked) return;
 
@@ -516,6 +692,7 @@ export default function GameScreen() {
       return;
     }
 
+    dismissHintForProgress();
     const definition = puzzleDefinitions[puzzleId];
     setFeedback({
       title: definition.successTitle,
@@ -581,6 +758,7 @@ export default function GameScreen() {
       return;
     }
 
+    setHintPanelOpen(false);
     setActivePuzzleId(puzzleId);
   }
 
@@ -619,11 +797,13 @@ export default function GameScreen() {
         title: "ITEM COLLECTED",
         description: `${item.name} added to inventory. ${item.description}`,
       });
+      dismissHintForProgress();
       setCollectingItemId(item.id);
       return;
     }
 
     if (hotspot.kind === "exit") {
+      dismissHintForProgress();
       setActivePuzzleId(null);
       setRoomTransition({
         phase: "cleared",
@@ -688,8 +868,32 @@ export default function GameScreen() {
     );
   }
 
+  function toggleHintPanel() {
+    if (gameplayLocked || activePuzzleId !== null) return;
+    setHintNotice(null);
+    setHintPanelOpen((open) => !open);
+  }
+
+  function revealCurrentHint() {
+    if (gameplayLocked || activePuzzleId !== null) return;
+
+    const result = revealHint(objective.id);
+    if (result.status === "revealed") {
+      setRevealedHint({
+        objectiveId: objective.id,
+        text: result.text,
+        step: result.step,
+      });
+      setHintNotice(null);
+    } else if (result.status === "exhausted") {
+      setHintNotice("All three hints have been used for this playthrough.");
+    } else {
+      setHintNotice("No hint is available for this objective.");
+    }
+  }
+
   function renderActivePuzzle() {
-    if (!activePuzzleId) return null;
+    if (!activePuzzleId || gameplayLocked) return null;
 
     const puzzleId = activePuzzleId;
     const definition = puzzleDefinitions[puzzleId];
@@ -743,6 +947,11 @@ export default function GameScreen() {
           )
         ? "success"
         : "neutral";
+  const timerDisplay = formatTime(remainingSeconds);
+  const isTimerWarning =
+    remainingSeconds <= gameConfig.lowTimeWarningSeconds;
+  const hintForObjective =
+    revealedHint?.objectiveId === objective.id ? revealedHint : null;
 
   return (
     <main aria-busy={gameplayLocked} className="game-screen">
@@ -770,25 +979,46 @@ export default function GameScreen() {
           </div>
           <div className="game-hud">
             <div
-              aria-label="Timer preview only; countdown is inactive"
-              className="game-timer"
+              aria-label={`Time remaining: ${timerDisplay}`}
+              aria-live="off"
+              className={`game-timer${isTimerWarning ? " is-warning" : ""}`}
+              role="timer"
             >
               <span className="game-hud-label">TIME LEFT</span>
-              <strong>20:00</strong>
-              <span className="game-hud-note">PREVIEW</span>
+              <strong>{timerDisplay}</strong>
+              <span className="game-hud-note">
+                {isTimerWarning ? "LOW TIME" : "COUNTDOWN"}
+              </span>
             </div>
             <button
-              aria-label="Hints are a visual placeholder and are not active"
-              className="game-hint-button"
-              disabled
+              aria-controls="game-hint-panel"
+              aria-expanded={hintPanelOpen}
+              aria-label={
+                hintPanelOpen
+                  ? "Close hint panel"
+                  : `Open hint panel, ${hintsRemaining} hints remaining`
+              }
+              className={`game-hint-button${hintPanelOpen ? " is-open" : ""}`}
+              disabled={gameplayLocked || activePuzzleId !== null}
+              onClick={toggleHintPanel}
               type="button"
             >
               <span className="game-hint-symbol">?</span>
               <span className="game-hint-copy">
                 <strong>HINT</strong>
-                <small>COMING SOON</small>
+                <small>{hintsRemaining} LEFT</small>
               </span>
             </button>
+            <HintPanel
+              disabled={gameplayLocked || activePuzzleId !== null}
+              hintsRemaining={hintsRemaining}
+              objectiveTitle={objective.title}
+              onClose={() => setHintPanelOpen(false)}
+              onReveal={revealCurrentHint}
+              open={hintPanelOpen}
+              notice={hintNotice}
+              revealedHint={hintForObjective}
+            />
           </div>
         </header>
 
@@ -896,7 +1126,7 @@ export default function GameScreen() {
           </div>
         </section>
       </div>
-      {roomTransition ? (
+      {roomTransition && gameStatus === "playing" ? (
         <TransitionOverlay
           objectiveDescription={
             transitionObjective
@@ -907,6 +1137,7 @@ export default function GameScreen() {
         />
       ) : null}
       {isVictory ? <VictoryOverlay /> : null}
+      {isGameOver ? <GameOverOverlay onRestart={onRestart} /> : null}
       {renderActivePuzzle()}
     </main>
   );

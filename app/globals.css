@@ -1297,6 +1297,8 @@ button {
 }
 
 .game-header {
+  position: relative;
+  z-index: 12;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1370,6 +1372,7 @@ button {
 }
 
 .game-hud {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
   align-items: center;
@@ -1387,6 +1390,9 @@ button {
   border-radius: 10px;
   background: #1d2b39;
   box-shadow: 0 4px 0 #090f17;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
 }
 
 .game-hud-label,
@@ -1408,6 +1414,28 @@ button {
   color: #f3a34a;
 }
 
+.game-timer.is-warning {
+  border-color: #9c4938;
+  background: #39251f;
+  animation: game-timer-warning 1.8s ease-in-out infinite;
+}
+
+.game-timer.is-warning strong,
+.game-timer.is-warning .game-hud-note {
+  color: #ff9a83;
+}
+
+@keyframes game-timer-warning {
+  0%,
+  100% {
+    box-shadow: 0 4px 0 #090f17, 0 0 0 0 rgb(255 115 87 / 0%);
+  }
+
+  50% {
+    box-shadow: 0 4px 0 #090f17, 0 0 0 4px rgb(255 115 87 / 15%);
+  }
+}
+
 .game-hint-button {
   display: flex;
   min-height: 46px;
@@ -1418,9 +1446,31 @@ button {
   border-radius: 10px;
   background: #263648;
   box-shadow: 0 4px 0 #090f17;
-  color: #d3d9dc;
+  color: #f4edda;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease,
+    opacity 150ms ease;
+}
+
+.game-hint-button:hover:not(:disabled),
+.game-hint-button.is-open {
+  transform: translateY(-1px);
+  background: #3a526a;
+}
+
+.game-hint-button:disabled {
   cursor: not-allowed;
-  opacity: 0.76;
+  opacity: 0.58;
+}
+
+.game-hint-button:focus-visible,
+.game-hint-panel-close:focus-visible,
+.game-hint-reveal-button:focus-visible,
+.game-over-restart:focus-visible {
+  outline: 3px solid #ffd080;
+  outline-offset: 3px;
 }
 
 .game-hint-symbol {
@@ -1447,10 +1497,157 @@ button {
 }
 
 .game-hint-copy small {
-  color: #a0adb7;
+  color: #f3a34a;
   font-size: 7px;
   font-weight: 800;
   letter-spacing: 0.1em;
+}
+
+.game-hint-panel {
+  position: absolute;
+  z-index: 15;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(340px, calc(100vw - 32px));
+  padding: 14px;
+  transform: translateY(-8px) scale(0.98);
+  border: 3px solid #09121b;
+  border-radius: 10px;
+  background: #172432;
+  box-shadow:
+    inset 0 0 0 1px rgb(179 199 214 / 12%),
+    0 12px 30px rgb(0 0 0 / 48%);
+  color: #f4edda;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    visibility 180ms ease;
+  visibility: hidden;
+}
+
+.game-hint-panel.is-open {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.game-hint-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgb(139 160 175 / 24%);
+}
+
+.game-hint-panel-header > div {
+  display: grid;
+  gap: 4px;
+}
+
+.game-hint-panel-header span,
+.game-hint-clue span {
+  color: #f3a34a;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+}
+
+.game-hint-panel-header strong {
+  color: #fff3dc;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.game-hint-panel-close {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid #526779;
+  border-radius: 5px;
+  background: #101b25;
+  color: #e8dfcb;
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.game-hint-objective {
+  margin: 11px 0 8px;
+  color: #ffcc85;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.game-hint-placeholder,
+.game-hint-clue p,
+.game-hint-notice,
+.game-hint-exhausted {
+  margin: 0;
+  color: #c0cbd2;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.game-hint-clue {
+  display: grid;
+  gap: 5px;
+  padding: 10px;
+  border: 1px solid rgb(243 163 74 / 30%);
+  border-radius: 6px;
+  background: rgb(102 65 34 / 22%);
+  animation: game-hint-reveal 260ms ease-out both;
+}
+
+.game-hint-notice,
+.game-hint-exhausted {
+  margin-top: 8px;
+  color: #ffb078;
+}
+
+.game-hint-reveal-button {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 12px;
+  border: 2px solid #0a131d;
+  border-radius: 6px;
+  background: #8d552d;
+  box-shadow: 0 3px 0 #090f17;
+  color: #fff3dc;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  transition:
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.game-hint-reveal-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #a96a37;
+}
+
+.game-hint-reveal-button:disabled {
+  color: #a5b0b8;
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+@keyframes game-hint-reveal {
+  from {
+    transform: translateY(5px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 .game-stage {
@@ -2364,6 +2561,85 @@ button {
   background: #b9783b;
 }
 
+.game-over {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgb(126 54 41 / 20%), transparent 48%),
+    #120e0d;
+  color: #f4edda;
+  text-align: center;
+  animation: game-over-reveal 500ms ease-out both;
+}
+
+.game-over-mark {
+  display: grid;
+  width: 70px;
+  height: 70px;
+  place-items: center;
+  margin-bottom: 20px;
+  border: 2px solid #e48a70;
+  border-radius: 50%;
+  background: rgb(126 54 41 / 22%);
+  box-shadow: 0 0 0 7px rgb(202 85 61 / 9%);
+  color: #ff9a83;
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.game-over-kicker {
+  margin: 0 0 8px;
+  color: #ff9a83;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+}
+
+.game-over h2 {
+  margin: 0;
+  color: #fff1e5;
+  font-size: clamp(38px, 9vw, 68px);
+  font-weight: 950;
+  letter-spacing: -0.06em;
+}
+
+.game-over-description {
+  max-width: 390px;
+  margin: 12px 0 25px;
+  color: #d3c7c1;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.game-over-restart {
+  min-width: 150px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 2px solid #090f15;
+  border-radius: 7px;
+  background: #99532f;
+  box-shadow: 0 4px 0 #050809;
+  color: #fff1e5;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.game-over-restart:hover {
+  transform: translateY(-2px);
+  background: #b76a3d;
+}
+
 @keyframes item-collected {
   0% {
     transform: translate(-50%, -50%) scale(1);
@@ -2474,6 +2750,18 @@ button {
 }
 
 @keyframes game-victory-reveal {
+  from {
+    transform: scale(0.98);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes game-over-reveal {
   from {
     transform: scale(0.98);
     opacity: 0;
