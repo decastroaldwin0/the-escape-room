@@ -1,4 +1,5 @@
-import type { InventoryItemId, ItemUseRule } from "./items";
+import type { InventoryItemId } from "./items";
+import type { PuzzleId } from "./puzzles";
 
 export type RoomHotspot = {
   id: string;
@@ -9,7 +10,9 @@ export type RoomHotspot = {
   approach: RoomPosition;
   kind: "object" | "exit";
   collectsItemId?: InventoryItemId;
-  itemUses?: ItemUseRule[];
+  requiredItemIds?: readonly InventoryItemId[];
+  puzzleIds?: readonly PuzzleId[];
+  requiredPuzzleIds?: readonly PuzzleId[];
 };
 
 export type RoomPosition = {
@@ -56,14 +59,14 @@ export const rooms: Room[] = [
         kind: "object",
       },
       {
-        id: "small-metal-key",
-        name: "Small Metal Key",
-        description: "A small key lies beside the lower bunk.",
-        x: 15,
-        y: 72,
-        approach: { x: 25, y: 84 },
+        id: "screwdriver",
+        name: "Screwdriver",
+        description: "A screwdriver rests on the floor beside the work desk.",
+        x: 54,
+        y: 70,
+        approach: { x: 48, y: 86 },
         kind: "object",
-        collectsItemId: "small-metal-key",
+        collectsItemId: "screwdriver",
       },
       {
         id: "ventilation-panel",
@@ -74,14 +77,18 @@ export const rooms: Room[] = [
         y: 30,
         approach: { x: 50, y: 77 },
         kind: "object",
-        itemUses: [
-          {
-            itemId: "screwdriver",
-            successTitle: "SCREWDRIVER FITS",
-            successMessage:
-              "The screwdriver fits the panel screws. The cover stays in place for now; puzzle actions are not active yet.",
-          },
-        ],
+        puzzleIds: ["ventilation"],
+      },
+      {
+        id: "vent-compartment",
+        name: "Hidden Compartment",
+        description: "A small metal key is tucked inside the open vent.",
+        x: 50,
+        y: 41,
+        approach: { x: 50, y: 76 },
+        kind: "object",
+        collectsItemId: "small-metal-key",
+        requiredPuzzleIds: ["ventilation"],
       },
       {
         id: "locker",
@@ -92,14 +99,18 @@ export const rooms: Room[] = [
         y: 58,
         approach: { x: 56, y: 85 },
         kind: "object",
-        itemUses: [
-          {
-            itemId: "small-metal-key",
-            successTitle: "KEY FITS",
-            successMessage:
-              "The key fits the locker, but its container mechanism is not active yet.",
-          },
-        ],
+        puzzleIds: ["cabinet"],
+      },
+      {
+        id: "cabinet-keycard",
+        name: "Security Keycard",
+        description: "A security keycard rests inside the unlocked cabinet.",
+        x: 82,
+        y: 72,
+        approach: { x: 76, y: 86 },
+        kind: "object",
+        collectsItemId: "security-keycard",
+        requiredPuzzleIds: ["cabinet"],
       },
       {
         id: "exit",
@@ -110,6 +121,8 @@ export const rooms: Room[] = [
         y: 51,
         approach: { x: 82, y: 84 },
         kind: "exit",
+        requiredItemIds: ["security-keycard"],
+        requiredPuzzleIds: ["cabinet"],
       },
     ],
   },
@@ -152,14 +165,15 @@ export const rooms: Room[] = [
         kind: "object",
       },
       {
-        id: "security-keycard",
-        name: "Security Keycard",
-        description: "A security keycard rests on the control desk.",
-        x: 75,
-        y: 70,
-        approach: { x: 70, y: 87 },
+        id: "security-terminal",
+        name: "Restricted Security Terminal",
+        description:
+          "The terminal is locked behind a keycard reader and displays archived surveillance records.",
+        x: 68,
+        y: 51,
+        approach: { x: 68, y: 84 },
         kind: "object",
-        collectsItemId: "security-keycard",
+        puzzleIds: ["security-terminal"],
       },
       {
         id: "exit",
@@ -170,14 +184,7 @@ export const rooms: Room[] = [
         y: 50,
         approach: { x: 80, y: 84 },
         kind: "exit",
-        itemUses: [
-          {
-            itemId: "security-keycard",
-            successTitle: "CARD RECOGNIZED",
-            successMessage:
-              "The reader recognizes the keycard, but the access system is still offline and the door remains locked.",
-          },
-        ],
+        requiredPuzzleIds: ["security-terminal"],
       },
     ],
   },
@@ -228,14 +235,7 @@ export const rooms: Room[] = [
         y: 48,
         approach: { x: 66, y: 80 },
         kind: "object",
-        itemUses: [
-          {
-            itemId: "electrical-fuse",
-            successTitle: "FUSE FITS",
-            successMessage:
-              "The fuse fits the empty holder. The power circuit cannot be restored until its puzzle is implemented.",
-          },
-        ],
+        puzzleIds: ["fuse-installation", "power-circuit"],
       },
       {
         id: "exit",
@@ -246,6 +246,7 @@ export const rooms: Room[] = [
         y: 50,
         approach: { x: 65, y: 85 },
         kind: "exit",
+        requiredPuzzleIds: ["power-circuit"],
       },
     ],
   },
@@ -266,16 +267,18 @@ export const rooms: Room[] = [
         y: 47,
         approach: { x: 42, y: 84 },
         kind: "exit",
+        requiredPuzzleIds: ["final-access"],
       },
       {
         id: "controls",
-        name: "Bulkhead Controls",
+        name: "Final Access Panel",
         description:
-          "The control panel is mounted beside the sealed emergency door.",
+          "The final access panel is mounted beside the sealed emergency bulkhead.",
         x: 77,
         y: 49,
         approach: { x: 88, y: 83 },
         kind: "object",
+        puzzleIds: ["final-access"],
       },
       {
         id: "floor-track",
@@ -286,16 +289,6 @@ export const rooms: Room[] = [
         y: 78,
         approach: { x: 67, y: 90 },
         kind: "object",
-      },
-      {
-        id: "screwdriver",
-        name: "Screwdriver",
-        description: "A screwdriver has been left beside the door mechanism.",
-        x: 79,
-        y: 83,
-        approach: { x: 72, y: 91 },
-        kind: "object",
-        collectsItemId: "screwdriver",
       },
     ],
   },

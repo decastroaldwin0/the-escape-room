@@ -1,5 +1,5 @@
 import { getInventoryItem, type InventoryItemId } from "../data/items";
-import type { RoomHotspot } from "../data/rooms";
+import { puzzleDefinitions, type PuzzleId } from "../data/puzzles";
 
 export type ItemUseResult = {
   matched: boolean;
@@ -9,21 +9,22 @@ export type ItemUseResult = {
 
 export function resolveItemUse(
   itemId: InventoryItemId,
-  hotspot: RoomHotspot,
+  targetName: string,
+  puzzleId?: PuzzleId,
 ): ItemUseResult {
-  const rule = hotspot.itemUses?.find((itemUse) => itemUse.itemId === itemId);
+  const definition = puzzleId ? puzzleDefinitions[puzzleId] : undefined;
 
-  if (rule) {
+  if (definition?.requiredItemId === itemId) {
     return {
       matched: true,
-      title: rule.successTitle,
-      description: rule.successMessage,
+      title: definition.successTitle,
+      description: definition.successMessage,
     };
   }
 
   return {
     matched: false,
     title: "NO EFFECT",
-    description: `${getInventoryItem(itemId).name} doesn't seem useful with ${hotspot.name}.`,
+    description: `${getInventoryItem(itemId).name} doesn't seem useful with ${targetName}.`,
   };
 }
