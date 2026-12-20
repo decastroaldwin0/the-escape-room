@@ -133,11 +133,7 @@ function MenuDialog({
         ) : null}
         {isNewGame ? (
           <div className="dialog-actions">
-            <button
-              className="dialog-cancel"
-              onClick={onClose}
-              type="button"
-            >
+            <button className="dialog-cancel" onClick={onClose} type="button">
               KEEP SAVE
             </button>
             <button
@@ -287,7 +283,7 @@ export default function MainMenu() {
             draggable={false}
             fill
             preload
-            sizes="(max-width: 820px) and (orientation: portrait) 209vw, 100vw"
+            sizes="(max-width: 820px) and (orientation: portrait) 250vw, 100vw"
             src={MENU_IMAGE_SRC}
           />
 
@@ -350,8 +346,8 @@ export default function MainMenu() {
         <div aria-hidden="true" className="menu-vignette" />
       </div>
 
-      {/* Portrait mobile / tablet: riveted control panel positioned beneath the
-          centered "THE ESCAPE ROOM" title crop (left painted plates are off-screen) */}
+      {/* Portrait mobile / tablet: riveted control panel pinned directly beneath
+          the hero crop (left painted plates are off-screen) */}
       <section aria-label="Main menu" className="menu-mobile-panel">
         <div className="menu-mobile-frame">
           <nav aria-label="Main menu options" className="menu-mobile-options">
