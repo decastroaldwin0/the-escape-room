@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   clearSaveGame,
   markNewGameIntent,
@@ -10,7 +11,6 @@ import {
 } from "../game/lib/save-game";
 
 type Dialog = "new-game" | "instructions" | null;
-type MenuIconName = "play" | "save" | "help";
 type SaveAvailability =
   | "checking"
   | "available"
@@ -18,91 +18,37 @@ type SaveAvailability =
   | "invalid"
   | "unavailable";
 
-function MenuIcon({ name }: { name: MenuIconName }) {
-  if (name === "play") {
-    return (
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M7.5 4.9a1.5 1.5 0 0 1 2.25-1.3l11 6.35a2.35 2.35 0 0 1 0 4.08l-11 6.35a1.5 1.5 0 0 1-2.25-1.3V4.9Z" />
-      </svg>
-    );
-  }
+const MENU_IMAGE_SRC = "/images/main menue.jpeg";
+const TRANSITION_DURATION_MS = 260;
 
-  if (name === "save") {
-    return (
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-        <path
-          d="M5 3.75h12.5L21 7.2v13.05H3V5.75A2 2 0 0 1 5 3.75Z"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M7.5 3.75v5.5h8v-5.5M7.5 20.25v-7h9v7M10 6h2"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
+// Exact trapezoid polygons aligned to the baked-in plates in main menue.jpeg (1344x756)
+const PLATE_POLYGONS = {
+  newGame: "0,0 100,39.3 100,100 0,73.2",
+  continue: "0,0 100,12.4 100,90.6 0,100",
+  howToPlay: "0,24.4 100,0 100,61.7 0,100",
+} as const;
 
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M9.6 8.8a2.55 2.55 0 1 1 4.52 1.62c-1.42 1.7-2.12 2.04-2.12 4.08"
-        stroke="currentColor"
-        strokeWidth="2.7"
-        strokeLinecap="round"
-      />
-      <circle cx="12" cy="18.2" r="1.25" fill="currentColor" />
-    </svg>
-  );
-}
-
-function ChevronIcon() {
+function PlateOutline({ points }: { points: string }) {
   return (
     <svg
       aria-hidden="true"
-      className="menu-button-arrow"
-      viewBox="0 0 24 24"
-      fill="none"
+      className="menu-hotspot-outline"
+      preserveAspectRatio="none"
+      viewBox="0 0 100 100"
     >
-      <path
-        d="m9 5 7 7-7 7"
-        stroke="currentColor"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <polygon points={points} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
-function FacilityScene() {
+function ToggleSwitchIcon({ active }: { active?: boolean }) {
   return (
-    <div className="facility-scene" aria-hidden="true">
-      <div className="facility-wall" />
-      <div className="conduit">
-        <span className="conduit-light" />
-      </div>
-      <div className="security-door">
-        <div className="door-warning-stripe" />
-        <div className="door-slot" />
-        <div className="door-wheel" />
-      </div>
-
-      <div className="warning-light" />
-      <div className="hanging-lamp" />
-      <div className="crate-stack">
-        <span />
-        <span />
-        <span />
-      </div>
-      <div className="facility-floor">
-        <div className="floor-glow" />
-      </div>
-      <div className="scene-vignette" />
-    </div>
+    <span
+      aria-hidden="true"
+      className={`menu-mobile-switch${active ? " is-active" : ""}`}
+    >
+      <span className="menu-mobile-switch-lever" />
+    </span>
   );
 }
 
@@ -214,10 +160,12 @@ function MenuDialog({
 
 export default function MainMenu() {
   const router = useRouter();
+  const transitionTimerRef = useRef<number | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [saveAvailability, setSaveAvailability] =
     useState<SaveAvailability>("checking");
   const [menuError, setMenuError] = useState<string | null>(null);
+  const [isExiting, setIsExiting] = useState(false);
 
   useEffect(() => {
     function refreshSaveAvailability() {
@@ -247,6 +195,35 @@ export default function MainMenu() {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [dialog]);
 
+  // Reset leaving state if Next.js restores this route from <Activity>
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+        transitionTimerRef.current = null;
+      }
+      setIsExiting(false);
+    };
+  }, []);
+
+  function navigateWithTransition(href: string) {
+    if (isExiting) return;
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (reducedMotion) {
+      router.push(href);
+      return;
+    }
+
+    setIsExiting(true);
+    transitionTimerRef.current = window.setTimeout(() => {
+      router.push(href);
+    }, TRANSITION_DURATION_MS);
+  }
+
   function startFreshGame() {
     if (!clearSaveGame()) {
       setMenuError(
@@ -259,7 +236,7 @@ export default function MainMenu() {
     setMenuError(null);
     setDialog(null);
     setSaveAvailability("none");
-    router.push("/game");
+    navigateWithTransition("/game");
   }
 
   function chooseNewGame() {
@@ -271,6 +248,23 @@ export default function MainMenu() {
     startFreshGame();
   }
 
+  function handleContinueClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    setMenuError(null);
+    navigateWithTransition("/game/continue");
+  }
+
   const continueUnavailable = saveAvailability !== "available";
   const continueStatus =
     saveAvailability === "available"
@@ -278,82 +272,157 @@ export default function MainMenu() {
       : saveAvailability === "checking"
         ? "CHECKING"
         : saveAvailability === "unavailable"
-          ? "STORAGE UNAVAILABLE"
+          ? "UNAVAILABLE"
           : "NO SAVE";
 
   return (
-    <main className="menu-screen">
-      <FacilityScene />
-      <div className="menu-layout">
-        <section aria-label="Main menu" className="menu-panel">
-          <div className="title-plaque">
-            <span className="title-tag">THE</span>
-            <h1 className="game-title">
-              <span>ESCAPE</span>
-              <strong>ROOM</strong>
-            </h1>
-          </div>
+    <main className={`menu-screen${isExiting ? " is-exiting" : ""}`}>
+      <h1 className="sr-only">THE ESCAPE ROOM</h1>
 
-          <nav aria-label="Main menu options" className="menu-options">
+      <div className="menu-stage">
+        <div className="menu-world">
+          <Image
+            alt="Dark industrial escape room with central steel double door, exposed pipes, keypad door on the right, and wall-mounted control panel on the left"
+            className="menu-artwork"
+            draggable={false}
+            fill
+            preload
+            sizes="(max-width: 820px) and (orientation: portrait) 209vw, 100vw"
+            src={MENU_IMAGE_SRC}
+          />
+
+          <span aria-hidden="true" className="menu-indicator-bulb" />
+
+          {/* Desktop / landscape: invisible hotspots aligned to baked-in wall plates */}
+          <nav aria-label="Main menu options" className="menu-hotspots">
             <button
-              className="menu-button menu-button-primary"
-              disabled={saveAvailability === "checking"}
+              aria-label="New Game"
+              className="menu-hotspot menu-hotspot-new-game"
+              disabled={saveAvailability === "checking" || isExiting}
               onClick={chooseNewGame}
               type="button"
             >
-              <span className="menu-button-icon">
-                <MenuIcon name="play" />
-              </span>
-              <span className="menu-button-label">NEW GAME</span>
-              <ChevronIcon />
+              <PlateOutline points={PLATE_POLYGONS.newGame} />
             </button>
+
             {continueUnavailable ? (
               <button
                 aria-label={`Continue unavailable: ${continueStatus.toLowerCase()}`}
-                className="menu-button"
+                className="menu-hotspot menu-hotspot-continue is-disabled"
                 disabled
                 type="button"
               >
-                <span className="menu-button-icon">
-                  <MenuIcon name="save" />
-                </span>
-                <span className="menu-button-copy">
-                  <span className="menu-button-label">CONTINUE</span>
-                  <small className="menu-button-status">{continueStatus}</small>
-                </span>
-                <ChevronIcon />
+                <PlateOutline points={PLATE_POLYGONS.continue} />
               </button>
             ) : (
-              <Link className="menu-button" href="/game/continue">
-                <span className="menu-button-icon">
-                  <MenuIcon name="save" />
-                </span>
-                <span className="menu-button-copy">
-                  <span className="menu-button-label">CONTINUE</span>
-                  <small className="menu-button-status">{continueStatus}</small>
-                </span>
-                <ChevronIcon />
+              <Link
+                aria-label="Continue saved game"
+                className="menu-hotspot menu-hotspot-continue"
+                href="/game/continue"
+                onClick={handleContinueClick}
+              >
+                <PlateOutline points={PLATE_POLYGONS.continue} />
               </Link>
             )}
+
+            <span
+              aria-hidden="true"
+              className={`menu-continue-status${
+                continueUnavailable ? " is-muted" : " is-ready"
+              }`}
+            >
+              <span className="menu-status-led" />
+              {continueStatus}
+            </span>
+
             <button
-              className="menu-button"
+              aria-label="How to Play"
+              className="menu-hotspot menu-hotspot-help"
+              disabled={isExiting}
               onClick={() => setDialog("instructions")}
               type="button"
             >
-              <span className="menu-button-icon">
-                <MenuIcon name="help" />
-              </span>
-              <span className="menu-button-label">HOW TO PLAY</span>
-              <ChevronIcon />
+              <PlateOutline points={PLATE_POLYGONS.howToPlay} />
             </button>
           </nav>
-          {menuError ? (
-            <p className="menu-save-error" role="alert">
-              {menuError}
-            </p>
-          ) : null}
-        </section>
+        </div>
+
+        <div aria-hidden="true" className="menu-vignette" />
       </div>
+
+      {/* Portrait mobile / tablet: riveted control panel positioned beneath the
+          centered "THE ESCAPE ROOM" title crop (left painted plates are off-screen) */}
+      <section aria-label="Main menu" className="menu-mobile-panel">
+        <div className="menu-mobile-frame">
+          <nav aria-label="Main menu options" className="menu-mobile-options">
+            <div className="menu-mobile-row">
+              <button
+                className="menu-mobile-plate is-light"
+                disabled={saveAvailability === "checking" || isExiting}
+                onClick={chooseNewGame}
+                type="button"
+              >
+                <span className="menu-mobile-plate-label">NEW GAME</span>
+              </button>
+              <span aria-hidden="true" className="menu-mobile-bulb" />
+            </div>
+
+            <div className="menu-mobile-row">
+              {continueUnavailable ? (
+                <button
+                  aria-label={`Continue unavailable: ${continueStatus.toLowerCase()}`}
+                  className="menu-mobile-plate is-rust"
+                  disabled
+                  type="button"
+                >
+                  <span className="menu-mobile-plate-copy">
+                    <span className="menu-mobile-plate-label">CONTINUE</span>
+                    <small className="menu-mobile-plate-status">
+                      {continueStatus}
+                    </small>
+                  </span>
+                </button>
+              ) : (
+                <Link
+                  aria-label="Continue saved game"
+                  className="menu-mobile-plate is-rust"
+                  href="/game/continue"
+                  onClick={handleContinueClick}
+                >
+                  <span className="menu-mobile-plate-copy">
+                    <span className="menu-mobile-plate-label">CONTINUE</span>
+                    <small className="menu-mobile-plate-status is-ready">
+                      {continueStatus}
+                    </small>
+                  </span>
+                </Link>
+              )}
+              <ToggleSwitchIcon active={!continueUnavailable} />
+            </div>
+
+            <div className="menu-mobile-row">
+              <button
+                className="menu-mobile-plate is-light"
+                disabled={isExiting}
+                onClick={() => setDialog("instructions")}
+                type="button"
+              >
+                <span className="menu-mobile-plate-label">HOW TO PLAY</span>
+              </button>
+              <ToggleSwitchIcon />
+            </div>
+          </nav>
+        </div>
+      </section>
+
+      {menuError ? (
+        <p className="menu-toast-error" role="alert">
+          {menuError}
+        </p>
+      ) : null}
+
+      <div aria-hidden="true" className="menu-transition-veil" />
+
       {dialog ? (
         <MenuDialog
           dialog={dialog}
