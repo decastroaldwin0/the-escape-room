@@ -12,9 +12,7 @@ import {
 import { hintsByObjective } from "../data/hints";
 import { gameConfig } from "../data/game-config";
 import { useHints } from "../hooks/use-hints";
-import {
-  getCurrentObjective,
-} from "../data/objectives";
+import { getCurrentObjective } from "../data/objectives";
 import { puzzleDefinitions, type PuzzleId } from "../data/puzzles";
 import { rooms, type RoomHotspot } from "../data/rooms";
 import { useInventory } from "../hooks/use-inventory";
@@ -342,7 +340,7 @@ function TransitionOverlay({
       ? null
       : rooms[transition.targetRoomIndex];
   const title = isArrival
-    ? targetRoom?.title ?? "New Room"
+    ? (targetRoom?.title ?? "New Room")
     : isFinal
       ? "MISSION COMPLETE"
       : "ROOM CLEARED!";
@@ -379,7 +377,9 @@ function TransitionOverlay({
             </div>
           </div>
           <span className="game-transition-door-status">
-            {transition.phase === "cleared" ? "ACCESS LOCKED" : "ACCESS GRANTED"}
+            {transition.phase === "cleared"
+              ? "ACCESS LOCKED"
+              : "ACCESS GRANTED"}
           </span>
         </div>
       ) : null}
@@ -424,7 +424,9 @@ function VictoryOverlay({
         </div>
         <div>
           <span>HINTS USED</span>
-          <strong>{hintsUsed} / {gameConfig.maximumHints}</strong>
+          <strong>
+            {hintsUsed} / {gameConfig.maximumHints}
+          </strong>
         </div>
       </div>
       <div className="game-victory-actions">
@@ -443,11 +445,7 @@ function VictoryOverlay({
   );
 }
 
-function GameOverOverlay({
-  onRestart,
-}: {
-  onRestart: () => void;
-}) {
+function GameOverOverlay({ onRestart }: { onRestart: () => void }) {
   return (
     <div
       aria-labelledby="game-over-title"
@@ -562,7 +560,10 @@ function GameLaunchNotice({
 }) {
   return (
     <main className="game-screen">
-      <section aria-labelledby="game-launch-title" className="game-launch-notice">
+      <section
+        aria-labelledby="game-launch-title"
+        className="game-launch-notice"
+      >
         <p>FACILITY ACCESS · SAVE STATUS</p>
         <h1 id="game-launch-title">{title}</h1>
         <span>{description}</span>
@@ -572,11 +573,7 @@ function GameLaunchNotice({
   );
 }
 
-export default function GameScreen({
-  mode,
-}: {
-  mode: "new" | "continue";
-}) {
+export default function GameScreen({ mode }: { mode: "new" | "continue" }) {
   const [launchStatus, setLaunchStatus] = useState<
     "loading" | "ready" | "unavailable"
   >("loading");
@@ -592,7 +589,9 @@ export default function GameScreen({
       if (mode === "new") {
         const shouldStartFresh = consumeNewGameIntent();
         if (shouldStartFresh && !clearSaveGame()) {
-          setLaunchError("Browser storage is unavailable, so a fresh game could not be started safely.");
+          setLaunchError(
+            "Browser storage is unavailable, so a fresh game could not be started safely.",
+          );
           setLaunchStatus("unavailable");
           return;
         }
@@ -704,6 +703,8 @@ function GameSession({
     initialSave?.remainingSeconds ?? gameConfig.startingDurationSeconds,
   );
   const deadlineRef = useRef<number | null>(null);
+  const stageScrollerRef = useRef<HTMLDivElement>(null);
+  const [fitWholeRoom, setFitWholeRoom] = useState(false);
   const [hintPanelOpen, setHintPanelOpen] = useState(false);
   const [revealedHint, setRevealedHint] = useState<RevealedHint | null>(() => {
     const savedHint = initialSave?.revealedHint;
@@ -724,22 +725,18 @@ function GameSession({
     selectedItemId,
     toggleSelectedItem,
   } = useInventory(initialSave?.collectedItemIds);
-  const { isPuzzleSolved, solvePuzzle, solvedPuzzleIds } =
-    usePuzzleProgress(initialSave?.solvedPuzzleIds);
-  const {
-    hintsRemaining,
-    hintsUsed,
-    objectiveHintSteps,
-    revealHint,
-  } = useHints(
-    initialSave
-      ? {
-          hintsUsed:
-            gameConfig.maximumHints - initialSave.hintsRemaining,
-          objectiveHintSteps: initialSave.objectiveHintSteps,
-        }
-      : undefined,
+  const { isPuzzleSolved, solvePuzzle, solvedPuzzleIds } = usePuzzleProgress(
+    initialSave?.solvedPuzzleIds,
   );
+  const { hintsRemaining, hintsUsed, objectiveHintSteps, revealHint } =
+    useHints(
+      initialSave
+        ? {
+            hintsUsed: gameConfig.maximumHints - initialSave.hintsRemaining,
+            objectiveHintSteps: initialSave.objectiveHintSteps,
+          }
+        : undefined,
+    );
   const isVictory = gameStatus === "victory";
   const isGameOver = gameStatus === "game-over";
   const gameplayLocked = roomTransition !== null || gameStatus !== "playing";
@@ -748,6 +745,14 @@ function GameSession({
     solvedPuzzleIds,
     completedRoomIds,
   });
+
+  // On phones the room is wider than the screen and can be dragged
+  // sideways. Start each room centered. (No effect on desktop.)
+  useEffect(() => {
+    const scroller = stageScrollerRef.current;
+    if (!scroller) return;
+    scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
+  }, [roomIndex, fitWholeRoom]);
 
   useEffect(() => {
     if (gameStatus !== "playing") return;
@@ -949,9 +954,7 @@ function GameSession({
     if (gameplayLocked) return;
 
     const definition = puzzleDefinitions[puzzleId];
-    const missingPuzzleId = findMissingPuzzle(
-      definition.prerequisitePuzzleIds,
-    );
+    const missingPuzzleId = findMissingPuzzle(definition.prerequisitePuzzleIds);
     if (missingPuzzleId) {
       reportMissingPuzzle(missingPuzzleId);
       return;
@@ -1052,8 +1055,7 @@ function GameSession({
       );
       setRoomTransition({
         phase: "cleared",
-        targetRoomIndex:
-          roomIndex + 1 < rooms.length ? roomIndex + 1 : null,
+        targetRoomIndex: roomIndex + 1 < rooms.length ? roomIndex + 1 : null,
       });
       return;
     }
@@ -1163,10 +1165,11 @@ function GameSession({
   const transitionObjective =
     roomTransition?.phase === "arrival" &&
     roomTransition.targetRoomIndex !== null
-      ? getCurrentObjective(
-          rooms[roomTransition.targetRoomIndex].id,
-          { collectedItemIds, solvedPuzzleIds, completedRoomIds },
-        )
+      ? getCurrentObjective(rooms[roomTransition.targetRoomIndex].id, {
+          collectedItemIds,
+          solvedPuzzleIds,
+          completedRoomIds,
+        })
       : null;
   const visibleHotspots = room.hotspots.filter((hotspot) => {
     if (
@@ -1178,8 +1181,7 @@ function GameSession({
     }
 
     return !(
-      hotspot.collectsItemId &&
-      findMissingPuzzle(hotspot.requiredPuzzleIds)
+      hotspot.collectsItemId && findMissingPuzzle(hotspot.requiredPuzzleIds)
     );
   });
   const feedbackTone =
@@ -1193,8 +1195,7 @@ function GameSession({
         ? "success"
         : "neutral";
   const timerDisplay = formatTime(remainingSeconds);
-  const isTimerWarning =
-    remainingSeconds <= gameConfig.lowTimeWarningSeconds;
+  const isTimerWarning = remainingSeconds <= gameConfig.lowTimeWarningSeconds;
   const hintForObjective =
     revealedHint?.objectiveId === objective.id ? revealedHint : null;
 
@@ -1274,37 +1275,54 @@ function GameSession({
 
         <section
           aria-label={`${room.title} environment`}
-          className="game-stage"
+          className={`game-stage${fitWholeRoom ? " is-fit" : ""}`}
         >
-          <Image
-            alt={room.sceneDescription}
-            className="game-stage-image"
-            fill
-            preload
-            sizes="(max-width: 760px) 100vw, min(100vw, 128svh)"
-            src={room.background}
-          />
+          {/* scroller = what you drag on phones; world = image + hotspots,
+              so the hotspots always stay on their objects */}
+          <div className="game-stage-scroller" ref={stageScrollerRef}>
+            <div className="game-stage-world">
+              <Image
+                alt={room.sceneDescription}
+                className="game-stage-image"
+                fill
+                preload
+                sizes="(max-width: 760px) 170vw, 100vw"
+                src={room.background}
+              />
+              {visibleHotspots.map((hotspot) => (
+                <HotspotButton
+                  disabled={gameplayLocked}
+                  key={hotspot.id}
+                  hotspot={hotspot}
+                  isCollecting={hotspot.collectsItemId === collectingItemId}
+                  isComplete={
+                    hotspot.puzzleIds !== undefined &&
+                    hotspot.puzzleIds.length > 0 &&
+                    hotspot.puzzleIds.every(isPuzzleSolved)
+                  }
+                  isExitReady={
+                    hotspot.kind === "exit" && isExitAvailable(hotspot)
+                  }
+                  onSelect={selectHotspot}
+                />
+              ))}
+            </div>
+          </div>
           <div aria-hidden="true" className="game-stage-vignette" />
           <div aria-hidden="true" className="game-stage-room-mark">
             {String(roomIndex + 1).padStart(2, "0")} / 04
           </div>
-          {visibleHotspots.map((hotspot) => (
-            <HotspotButton
-              disabled={gameplayLocked}
-              key={hotspot.id}
-              hotspot={hotspot}
-              isCollecting={hotspot.collectsItemId === collectingItemId}
-              isComplete={
-                hotspot.puzzleIds !== undefined &&
-                hotspot.puzzleIds.length > 0 &&
-                hotspot.puzzleIds.every(isPuzzleSolved)
-              }
-              isExitReady={
-                hotspot.kind === "exit" && isExitAvailable(hotspot)
-              }
-              onSelect={selectHotspot}
-            />
-          ))}
+          <div aria-hidden="true" className="game-stage-pan-hint" key={room.id}>
+            ← DRAG TO LOOK AROUND →
+          </div>
+          <button
+            aria-pressed={fitWholeRoom}
+            className="game-stage-view-toggle"
+            onClick={() => setFitWholeRoom((current) => !current)}
+            type="button"
+          >
+            {fitWholeRoom ? "ZOOM IN" : "SEE WHOLE ROOM"}
+          </button>
         </section>
 
         <section aria-label="Game controls and status" className="game-footer">
