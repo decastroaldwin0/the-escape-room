@@ -1,113 +1,109 @@
 # 5. AI Utilization
 
-## Scope of Available Evidence
+## AI Tools Used
 
-The repository shows Git commits and current source code, but it does not record the names of AI tools, prompts, model versions, or a complete development session log. This document therefore describes only activities supported by commit history and source evidence. It does not invent a tool or claim specific AI-generated features.
+The development of **THE ESCAPE ROOM** involved AI-assisted development tools to support coding, technical problem-solving, debugging, and code organization.
+
+The tools used during development were:
+
+- **GitHub Copilot** – Used as an AI coding assistant to support code writing, code suggestions, and implementation tasks.
+- **Antigravity** – Used as an AI-assisted development environment to help with coding tasks, project improvements, and code organization.
+- **ChatGPT** – Used as an assistant for technical explanations, problem-solving, development guidance, and improving implementation approaches.
+
+These tools served as development aids. The developer remained responsible for reviewing the generated suggestions, integrating changes into the project, and checking the resulting implementation.
 
 ## AI-Assisted Development
 
-The project was developed in stages represented by feature branches and merge commits:
+AI assistance supported different areas of the project's development, including:
 
-- puzzle-system implementation
-- timer and hint implementation
-- save/load and victory implementation
-- responsive layout implementation
-- maintainability-oriented refactoring
-- main-menu design implementation
+- Developing and improving React components.
+- Implementing game features and gameplay-related functionality.
+- Organizing room and puzzle-related code.
+- Troubleshooting errors and resolving implementation issues.
+- Improving responsive layouts and styling.
+- Reviewing code structure and identifying maintainability improvements.
 
-AI assistance plausibly supported code generation and technical problem-solving, but the repository alone does not identify exact AI tools or which commits used AI. Human oversight is evident only from the committed implementation and subsequent refactor; the documentation should not assign unsupported claims to a named assistant.
-
-Based on the implemented code, AI-assisted work could have included:
-
-- generating React components and data models
-- implementing room and puzzle definitions
-- debugging state and navigation behavior
-- organizing CSS and responsive behavior
-- adding validation and persistence
-
-These are documented areas of contribution, not verified transcripts of AI behavior.
+AI-generated suggestions were treated as assistance rather than automatically accepted solutions. Their suitability depended on the project's requirements and the resulting implementation.
 
 ## AI-Assisted Refactoring
 
 ### Evidence
 
-The refactor commit `f61a74e` is titled “implement refactor for maintanable.” It changed 27 files and removed 835 lines from `app/game/components/game-screen.tsx` as represented by the numstat comparison:
+The refactor commit `f61a74e`, titled **"implement refactor for maintanable,"** changed 27 files and significantly reorganized the game's component and styling structure.
+
+The `app/game/components/game-screen.tsx` file was reduced through the extraction of responsibilities into smaller components and modules.
+
+The commit's changes included:
 
 - 77 additions
 - 758 deletions
-- net reduction of 681 lines
+- A net reduction of 681 lines in `game-screen.tsx`
 
-The commit also replaced a 3,726-line-deletion/12-line-addition section in `app/globals.css` with 12 feature-specific style files.
+The refactoring also reorganized the game's styling into feature-specific CSS files.
 
-The commit added focused modules for:
+New or focused modules included:
 
-- game header
-- hints
-- inventory
-- objectives
-- interaction feedback
-- puzzle modal and dialog
-- room view
-- transitions
-- victory and game-over states
-- shared component types
+- Game header
+- Hints
+- Inventory
+- Objectives
+- Interaction feedback
+- Puzzle modal and dialog
+- Room view
+- Transitions
+- Victory and game-over states
+- Shared component types
 
-## Before-and-After Comparison
+### Before-and-After Comparison
 
-| Concern | Before refactor | After refactor |
-|---|---|---|
-| Game UI | Large monolithic `game-screen.tsx` | Coordinator plus focused components |
-| Styling | Large global CSS responsibility | Feature-specific files imported by `globals.css` |
-| Shared UI types | Embedded or broadly scoped | `app/game/components/types.ts` |
-| Room rendering | Part of broader game markup | `room-view.tsx` |
-| Inventory | Inline UI/state presentation | `inventory-panel.tsx` and `use-inventory.ts` |
-| Puzzle UI | Monolithic or separate less clearly | Puzzle modal, dialog, and panels |
-| End states | Inline markup | Dedicated victory/game-over components |
+| Concern         | Before refactor                         | After refactor                               |
+| --------------- | --------------------------------------- | -------------------------------------------- |
+| Game UI         | Large monolithic `game-screen.tsx`      | Coordinator with focused components          |
+| Styling         | Large global CSS responsibility         | Feature-specific CSS files                   |
+| Shared UI types | Less clearly separated                  | Shared `types.ts` module                     |
+| Room rendering  | Part of broader game markup             | Dedicated `room-view.tsx`                    |
+| Inventory       | Inline UI and state presentation        | `inventory-panel.tsx` and `use-inventory.ts` |
+| Puzzle UI       | Responsibilities less clearly separated | Dedicated puzzle components                  |
+| End states      | Part of broader game interface          | Dedicated victory and game-over components   |
 
-The exact pre-refactor line count and complete diff are available in Git history, but no repository report identifies the AI coding agent or its prompt. The commit evidence is sufficient to verify the structural result.
+### Maintainability Improvements
 
-## Maintainability Improvements
+The refactoring improved the separation of concerns by organizing the code into more focused areas:
 
-The refactor improves separation of concerns:
+- `data/` – Game-related data.
+- `hooks/` – Reusable state and behavior.
+- `lib/` – Supporting logic, including save and item functionality.
+- `components/` – User interface components.
+- `app/styles/` – Feature-specific styling.
 
-- static data is in `data/`
-- reusable state behavior is in `hooks/`
-- save and item logic is in `lib/`
-- visual components are in `components/`
-- feature CSS is in `app/styles/`
+This structure makes the code easier to navigate, maintain, and debug. It also reduces the number of responsibilities handled by the main game screen component.
 
-This makes it easier to locate puzzle, inventory, hint, and save behavior. It also reduces the number of responsibilities owned by the game session coordinator.
+## Human Review and Verification
 
-## Functionality Preservation
+AI assistance did not replace developer involvement. Generated suggestions and code changes required review and integration into the existing project.
 
-The refactor occurred after puzzle, timer, hint, save/load, and victory features were added. The current source retains those features. The current production build successfully compiles and generates all routes, so the refactor is consistent with preserved Next.js integration. Direct end-to-end browser test evidence is not recorded in the repository.
+Development activities included:
 
-## Human Oversight
+- Reviewing and integrating code changes.
+- Using Git branches and commits to manage development.
+- Refactoring components to improve maintainability.
+- Checking the application through local development.
+- Running the production build to verify successful compilation.
+- Deploying the application using Vercel.
 
-The repository demonstrates human review and commit-level control through:
-
-- feature branch and merge workflow
-- source review and follow-up commits
-- responsive layout and final menu design commits
-- the maintainability refactor commit
-- the project’s current production build and deployment
-
-Developer confirmation is still needed for:
-
-- which AI tools were used
-- whether separate AI agents handled generation and refactoring
-- review procedures for individual AI suggestions
-- whether AI tools generated tests or only source code
+A successful production build confirms that the project compiles and its routes can be generated. However, it does not independently prove that every gameplay interaction works correctly.
 
 ## AI Limitations
 
-AI assistance may introduce:
+AI-assisted development has limitations. Generated code and suggestions may contain:
 
-- incorrect assumptions about gameplay behavior
-- state synchronization bugs
-- invalid save data
-- accessibility omissions
-- CSS responsive regressions
-- overcomplicated or poorly integrated refactors
+- Incorrect assumptions about gameplay behavior.
+- State synchronization problems.
+- Invalid or unexpected save data.
+- Accessibility omissions.
+- Responsive layout regressions.
+- Unnecessary complexity or poorly integrated refactoring.
 
-For this project, verification should include compilation, linting, focused functional tests, manual browser testing, and save-data edge testing. The repository currently records build and lint checks, but not an automated test suite or a completed browser test matrix.
+For this reason, AI-generated work must be reviewed and tested before being considered part of the final application.
+
+AI tools were used to support development, but the final implementation and its quality remained the developer's responsibility.
