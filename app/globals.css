@@ -634,9 +634,29 @@ button {
     0 5px 9px rgb(0 0 0 / 16%);
 }
 
+.menu-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.menu-button:disabled:hover,
+.menu-button:disabled:active {
+  transform: none;
+  box-shadow:
+    inset 0 0 0 2px rgb(110 136 160 / 14%),
+    0 7px 0 #0b141e,
+    0 12px 16px rgb(0 0 0 / 19%);
+}
+
+.menu-button-primary:disabled:hover,
+.menu-button-primary:disabled:active {
+  background: #ff922b;
+}
+
 .menu-button:focus-visible,
 .dialog-close:focus-visible,
 .dialog-action:focus-visible,
+.dialog-cancel:focus-visible,
 .placeholder-back:focus-visible {
   outline: 3px solid #ffd080;
   outline-offset: 4px;
@@ -673,6 +693,24 @@ button {
 
 .menu-button-label {
   flex: 1;
+}
+
+.menu-button-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+}
+
+.menu-button-copy .menu-button-label {
+  flex: initial;
+}
+
+.menu-button-status {
+  color: #ffad41;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
 }
 
 .menu-button-arrow {
@@ -853,6 +891,47 @@ button {
 .dialog-action:hover {
   transform: translateY(-1px);
   background: #ffa442;
+}
+
+.dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.dialog-actions .dialog-action,
+.dialog-cancel {
+  min-height: 48px;
+  margin: 0;
+}
+
+.dialog-cancel {
+  width: 100%;
+  border: 3px solid #111923;
+  border-radius: 10px;
+  background: #26394d;
+  color: #e2e8eb;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.dialog-cancel:hover {
+  transform: translateY(-1px);
+  background: #354c64;
+}
+
+.menu-save-error {
+  margin: 15px 0 0 5px;
+  color: #ffab91;
+  font-size: 12px;
+  line-height: 1.5;
+  text-shadow: 0 1px 3px #07111c;
 }
 
 .placeholder-screen {
@@ -1291,8 +1370,9 @@ button {
   color: #f4edda;
 }
 
+/* FIX: shell now fills the full width (was min(100%, 1500px)) */
 .game-shell {
-  width: min(100%, 1500px);
+  width: 100%;
   margin: 0 auto;
 }
 
@@ -1428,11 +1508,15 @@ button {
 @keyframes game-timer-warning {
   0%,
   100% {
-    box-shadow: 0 4px 0 #090f17, 0 0 0 0 rgb(255 115 87 / 0%);
+    box-shadow:
+      0 4px 0 #090f17,
+      0 0 0 0 rgb(255 115 87 / 0%);
   }
 
   50% {
-    box-shadow: 0 4px 0 #090f17, 0 0 0 4px rgb(255 115 87 / 15%);
+    box-shadow:
+      0 4px 0 #090f17,
+      0 0 0 4px rgb(255 115 87 / 15%);
   }
 }
 
@@ -1650,10 +1734,13 @@ button {
   }
 }
 
+/* FIX: stage fills the full width. Height = screen height minus header +
+   objective + inventory panels (~300px), so the inventory is never cropped.
+   If it's still cut off, raise 300px. If there's spare room, lower it. */
 .game-stage {
   position: relative;
-  width: min(100%, 1400px, 128svh);
-  aspect-ratio: 16 / 9;
+  width: 100%;
+  height: clamp(340px, calc(100svh - 300px), 788px);
   margin: 0 auto;
   overflow: hidden;
   border: 5px solid #0a131d;
@@ -2156,6 +2243,8 @@ button {
 
   .game-stage {
     width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
     border-width: 3px;
     border-radius: 10px;
   }
@@ -2536,6 +2625,45 @@ button {
   line-height: 1.6;
 }
 
+.game-victory-stats {
+  display: grid;
+  width: min(100%, 390px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.game-victory-stats > div {
+  display: grid;
+  gap: 7px;
+  padding: 12px 10px;
+  border: 1px solid rgb(157 227 180 / 28%);
+  border-radius: 7px;
+  background: rgb(26 54 40 / 55%);
+}
+
+.game-victory-stats span {
+  color: #9de3b4;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.13em;
+}
+
+.game-victory-stats strong {
+  color: #fff4df;
+  font-family: var(--font-geist-mono), Consolas, monospace;
+  font-size: 20px;
+}
+
+.game-victory-actions,
+.game-over-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
 .game-victory-button {
   display: inline-flex;
   min-height: 46px;
@@ -2547,6 +2675,8 @@ button {
   background: #98612f;
   box-shadow: 0 4px 0 #050a08;
   color: #fff4df;
+  cursor: pointer;
+  font: inherit;
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -2559,6 +2689,32 @@ button {
 .game-victory-button:hover {
   transform: translateY(-2px);
   background: #b9783b;
+}
+
+.game-victory-menu-link,
+.game-over-menu-link {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  color: #c1d0c8;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.game-victory-menu-link:hover,
+.game-over-menu-link:hover {
+  color: #fff4df;
+}
+
+.game-victory-menu-link:focus-visible,
+.game-over-menu-link:focus-visible {
+  outline: 3px solid #ffd080;
+  outline-offset: 3px;
 }
 
 .game-over {
@@ -2638,6 +2794,88 @@ button {
 .game-over-restart:hover {
   transform: translateY(-2px);
   background: #b76a3d;
+}
+
+.game-over-actions {
+  flex-direction: column;
+  gap: 5px;
+}
+
+.game-over-menu-link {
+  color: #d3c7c1;
+}
+
+.game-launch-notice {
+  display: flex;
+  width: min(100%, 500px);
+  min-height: min(60svh, 420px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 10svh auto 0;
+  padding: 28px;
+  border: 4px solid #09121b;
+  border-radius: 12px;
+  background: #172432;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
+  text-align: center;
+}
+
+.game-launch-notice > p {
+  margin: 0;
+  color: #f3a34a;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.game-launch-notice h1 {
+  margin: 0;
+  color: #f8f2e3;
+  font-size: clamp(28px, 7vw, 42px);
+  font-weight: 950;
+}
+
+.game-launch-notice > span {
+  color: #c0cbd2;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.game-launch-notice a {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+  padding: 0 16px;
+  border-radius: 6px;
+  background: #995b32;
+  color: #fff1e5;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+}
+
+.game-save-warning {
+  position: fixed;
+  z-index: 35;
+  top: 10px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 9px 13px;
+  border: 1px solid #a34a3b;
+  border-radius: 6px;
+  background: #39251f;
+  box-shadow: 0 5px 15px rgb(0 0 0 / 35%);
+  color: #ffb09d;
+  font-size: 11px;
+  text-align: center;
 }
 
 @keyframes item-collected {

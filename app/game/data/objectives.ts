@@ -4,6 +4,7 @@ import type { PuzzleId } from "./puzzles";
 export type ObjectiveProgress = {
   collectedItemIds: readonly InventoryItemId[];
   solvedPuzzleIds: readonly PuzzleId[];
+  completedRoomIds?: readonly string[];
 };
 
 export type RoomObjective = {
@@ -63,7 +64,8 @@ const objectivesByRoom: Record<string, RoomObjective[]> = {
       title: "Unlock the Reinforced Exit",
       description:
         "Select the Security Keycard and interact with the reinforced exit.",
-      isComplete: () => false,
+      isComplete: (progress) =>
+        progress.completedRoomIds?.includes("awakening") ?? false,
     },
   ],
   security: [
@@ -79,7 +81,8 @@ const objectivesByRoom: Record<string, RoomObjective[]> = {
       title: "Open the Laboratory Access Door",
       description:
         "Use the access sequence recovered from the terminal to unlock the laboratory route.",
-      isComplete: () => false,
+      isComplete: (progress) =>
+        progress.completedRoomIds?.includes("security") ?? false,
     },
   ],
   power: [
@@ -109,7 +112,8 @@ const objectivesByRoom: Record<string, RoomObjective[]> = {
       title: "Open the Emergency Exit",
       description:
         "Power is restored. Interact with the emergency exit to continue.",
-      isComplete: () => false,
+      isComplete: (progress) =>
+        progress.completedRoomIds?.includes("power") ?? false,
     },
   ],
   "final-exit": [
@@ -125,10 +129,31 @@ const objectivesByRoom: Record<string, RoomObjective[]> = {
       title: "Open the Emergency Bulkhead",
       description:
         "The access panel is unlocked. Interact with the bulkhead to escape.",
-      isComplete: () => false,
+      isComplete: (progress) =>
+        progress.completedRoomIds?.includes("final-exit") ?? false,
     },
   ],
 };
+
+export function getCompletedObjectiveIds(
+  progress: ObjectiveProgress,
+): string[] {
+  return Object.entries(objectivesByRoom)
+    .flatMap(([roomId, objectives]) =>
+      objectives
+        .filter((objective) => objective.isComplete(progress))
+        .map((objective) => `${roomId}:${objective.id}`),
+    )
+    .sort();
+}
+
+export function getAllObjectiveIds(): string[] {
+  return Object.entries(objectivesByRoom)
+    .flatMap(([roomId, objectives]) =>
+      objectives.map((objective) => `${roomId}:${objective.id}`),
+    )
+    .sort();
+}
 
 export function getCurrentObjective(
   roomId: string,

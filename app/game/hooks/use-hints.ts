@@ -14,10 +14,20 @@ export type HintResult =
   | { status: "exhausted" }
   | { status: "unavailable" };
 
-export function useHints() {
-  const [hintsUsed, setHintsUsed] = useState(0);
-  const hintsUsedRef = useRef(0);
-  const objectiveHintStepsRef = useRef<Record<string, number>>({});
+export type HintProgress = {
+  hintsUsed: number;
+  objectiveHintSteps: Record<string, number>;
+};
+
+export function useHints(initialProgress?: HintProgress) {
+  const [hintsUsed, setHintsUsed] = useState(initialProgress?.hintsUsed ?? 0);
+  const [objectiveHintSteps, setObjectiveHintSteps] = useState(
+    initialProgress?.objectiveHintSteps ?? {},
+  );
+  const hintsUsedRef = useRef(initialProgress?.hintsUsed ?? 0);
+  const objectiveHintStepsRef = useRef(
+    initialProgress?.objectiveHintSteps ?? {},
+  );
 
   function revealHint(objectiveId: string): HintResult {
     if (hintsUsedRef.current >= gameConfig.maximumHints) {
@@ -33,7 +43,12 @@ export function useHints() {
 
     const nextUsedCount = hintsUsedRef.current + 1;
     hintsUsedRef.current = nextUsedCount;
-    objectiveHintStepsRef.current[objectiveId] = step + 1;
+    const nextHintSteps = {
+      ...objectiveHintStepsRef.current,
+      [objectiveId]: step + 1,
+    };
+    objectiveHintStepsRef.current = nextHintSteps;
+    setObjectiveHintSteps(nextHintSteps);
     setHintsUsed(nextUsedCount);
 
     return {
@@ -47,6 +62,7 @@ export function useHints() {
   return {
     hintsUsed,
     hintsRemaining: gameConfig.maximumHints - hintsUsed,
+    objectiveHintSteps,
     revealHint,
   };
 }
