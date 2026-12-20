@@ -1,22 +1,22 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { gameConfig } from "../data/game-config";
+import { hintsByObjective } from "../data/hints";
 import {
   getInventoryItem,
-  inventoryItems,
   type InventoryItem,
   type InventoryItemId,
 } from "../data/items";
-import { hintsByObjective } from "../data/hints";
-import { gameConfig } from "../data/game-config";
-import { useHints } from "../hooks/use-hints";
 import { getCurrentObjective } from "../data/objectives";
 import { puzzleDefinitions, type PuzzleId } from "../data/puzzles";
 import { rooms, type RoomHotspot } from "../data/rooms";
+import { useHints } from "../hooks/use-hints";
 import { useInventory } from "../hooks/use-inventory";
 import { usePuzzleProgress } from "../hooks/use-puzzle-progress";
+import { formatTime } from "../lib/format";
 import { resolveItemUse } from "../lib/item-usage";
 import {
   clearSaveGame,
@@ -26,530 +26,22 @@ import {
   writeSaveGame,
   type SaveGame,
 } from "../lib/save-game";
-import { PuzzleDialog } from "./puzzle-dialog";
-import {
-  CircuitPuzzle,
-  FinalAccessPuzzle,
-  SecurityTerminalPuzzle,
-} from "./puzzle-panels";
-
-type Feedback = {
-  title: string;
-  description: string;
-};
-
-type GameStatus = "playing" | "victory" | "game-over";
-
-type RevealedHint = {
-  objectiveId: string;
-  text: string;
-  step: number;
-};
-
-function formatTime(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-  return `${String(minutes).padStart(2, "0")}:${String(
-    remainingSeconds,
-  ).padStart(2, "0")}`;
-}
-
-function BackIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-      <path
-        d="m14.5 5-7 7 7 7M8 12h12"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function SearchIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-      <circle
-        cx="10.8"
-        cy="10.8"
-        r="6.8"
-        stroke="currentColor"
-        strokeWidth="2.2"
-      />
-      <path
-        d="m16 16 4.1 4.1"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function LockIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-      <rect
-        x="5"
-        y="10"
-        width="14"
-        height="11"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="2.2"
-      />
-      <path
-        d="M8 10V7a4 4 0 0 1 8 0v3"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M12 14v3"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function CollectIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M12 5v14M5 12h14"
-        stroke="currentColor"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function CompleteIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-      <path
-        d="m5 12 4.5 4.5L19 7"
-        stroke="currentColor"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function ExitArrowIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M13 5h5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5M10 16l4-4-4-4m4 4H4"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function HotspotIcon({
-  locked,
-  collectible,
-  complete,
-  exitReady,
-  collectibleImage,
-}: {
-  locked: boolean;
-  collectible: boolean;
-  complete: boolean;
-  exitReady: boolean;
-  collectibleImage?: string;
-}) {
-  return (
-    <span className="game-hotspot-icon">
-      {complete ? (
-        <CompleteIcon />
-      ) : exitReady ? (
-        <ExitArrowIcon />
-      ) : locked ? (
-        <LockIcon />
-      ) : collectibleImage ? (
-        <Image
-          alt=""
-          className="game-hotspot-item-image"
-          height={28}
-          sizes="28px"
-          src={collectibleImage}
-          width={28}
-        />
-      ) : collectible ? (
-        <CollectIcon />
-      ) : (
-        <SearchIcon />
-      )}
-    </span>
-  );
-}
-
-function HotspotButton({
-  hotspot,
-  disabled,
-  isComplete,
-  isExitReady,
-  isCollecting,
-  onSelect,
-}: {
-  hotspot: RoomHotspot;
-  disabled: boolean;
-  isComplete: boolean;
-  isExitReady: boolean;
-  isCollecting: boolean;
-  onSelect: (hotspot: RoomHotspot) => void;
-}) {
-  const isExit = hotspot.kind === "exit";
-  const isCollectible = hotspot.collectsItemId !== undefined;
-  const action = isCollectible
-    ? isCollecting
-      ? "Collecting"
-      : "Collect"
-    : isExit
-      ? isExitReady
-        ? "Open exit"
-        : "Try locked exit"
-      : isComplete
-        ? "Inspect completed"
-        : "Inspect";
-  const mechanismState =
-    isComplete && hotspot.id === "ventilation-panel"
-      ? "VENT OPEN"
-      : isComplete && hotspot.id === "locker"
-        ? "CABINET OPEN"
-        : null;
-
-  return (
-    <button
-      aria-label={`${action}: ${hotspot.name}`}
-      className={[
-        "game-hotspot",
-        isExit ? "game-hotspot-exit" : "",
-        isCollectible ? "game-hotspot-collectible" : "",
-        isComplete ? "is-completed" : "",
-        isExitReady ? "is-unlocked" : "",
-        isCollecting ? "is-collecting" : "",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      data-align={
-        hotspot.x >= 86 ? "right" : hotspot.x <= 14 ? "left" : "center"
-      }
-      data-mechanism={
-        hotspot.id === "ventilation-panel"
-          ? "vent"
-          : hotspot.id === "locker"
-            ? "cabinet"
-            : undefined
-      }
-      disabled={disabled || isCollecting}
-      onClick={(event) => {
-        event.stopPropagation();
-        onSelect(hotspot);
-      }}
-      style={{ left: `${hotspot.x}%`, top: `${hotspot.y}%` }}
-      type="button"
-    >
-      <HotspotIcon
-        collectible={isCollectible}
-        collectibleImage={
-          hotspot.collectsItemId
-            ? getInventoryItem(hotspot.collectsItemId).image
-            : undefined
-        }
-        complete={isComplete}
-        exitReady={isExit && isExitReady}
-        locked={isExit && !isExitReady}
-      />
-      <span className="game-hotspot-label">{hotspot.name}</span>
-      {mechanismState ? (
-        <span className="game-hotspot-state">{mechanismState}</span>
-      ) : null}
-    </button>
-  );
-}
-
-function InventorySlot({
-  item,
-  selected,
-  disabled,
-  onSelect,
-}: {
-  item: InventoryItem;
-  selected: boolean;
-  disabled: boolean;
-  onSelect: (item: InventoryItem) => void;
-}) {
-  return (
-    <button
-      aria-label={`${selected ? "Deselect" : "Select"} ${item.name}`}
-      aria-pressed={selected}
-      className={`game-inventory-slot${selected ? " is-selected" : ""}`}
-      disabled={disabled}
-      onClick={() => onSelect(item)}
-      title={item.name}
-      type="button"
-    >
-      <Image
-        alt=""
-        className="game-inventory-item-image"
-        height={48}
-        sizes="48px"
-        src={item.image}
-        width={48}
-      />
-    </button>
-  );
-}
-
-type TransitionPhase =
-  | "cleared"
-  | "unlocking"
-  | "opening"
-  | "fade-out"
-  | "arrival";
-
-type RoomTransition = {
-  phase: TransitionPhase;
-  targetRoomIndex: number | null;
-};
-
-function TransitionOverlay({
-  transition,
-  objectiveDescription,
-}: {
-  transition: RoomTransition;
-  objectiveDescription: string | null;
-}) {
-  const isArrival = transition.phase === "arrival";
-  const isFinal = transition.targetRoomIndex === null;
-  const targetRoom =
-    transition.targetRoomIndex === null
-      ? null
-      : rooms[transition.targetRoomIndex];
-  const title = isArrival
-    ? (targetRoom?.title ?? "New Room")
-    : isFinal
-      ? "MISSION COMPLETE"
-      : "ROOM CLEARED!";
-  const description = isArrival
-    ? objectiveDescription
-    : transition.phase === "cleared"
-      ? "Objective completed. Access granted."
-      : transition.phase === "unlocking"
-        ? "The security access panel activates. Door lock disengaging."
-        : transition.phase === "opening"
-          ? "The heavy exit door is opening."
-          : isFinal
-            ? "The final access sequence is complete."
-            : "Moving to the next room.";
-
-  return (
-    <div
-      aria-live="assertive"
-      className={`game-transition is-${transition.phase}${
-        isFinal ? " is-final" : ""
-      }`}
-      role="status"
-    >
-      {!isArrival ? (
-        <div
-          aria-hidden="true"
-          className={`game-transition-door is-${transition.phase}`}
-        >
-          <div className="game-transition-door-frame">
-            <div className="game-transition-door-leaf">
-              <span className="game-transition-door-panel" />
-              <span className="game-transition-door-handle" />
-              <span className="game-transition-door-lock" />
-            </div>
-          </div>
-          <span className="game-transition-door-status">
-            {transition.phase === "cleared"
-              ? "ACCESS LOCKED"
-              : "ACCESS GRANTED"}
-          </span>
-        </div>
-      ) : null}
-      <div className="game-transition-copy">
-        <p>{isArrival ? "FACILITY ACCESS · NEW ROOM" : "MISSION PROGRESS"}</p>
-        <h2>{title}</h2>
-        <span>{description}</span>
-      </div>
-    </div>
-  );
-}
-
-function VictoryOverlay({
-  timeRemaining,
-  hintsUsed,
-  onPlayAgain,
-}: {
-  timeRemaining: number;
-  hintsUsed: number;
-  onPlayAgain: () => void;
-}) {
-  return (
-    <div
-      aria-labelledby="game-victory-title"
-      aria-modal="true"
-      className="game-victory"
-      role="dialog"
-    >
-      <div aria-hidden="true" className="game-victory-mark">
-        <CompleteIcon />
-      </div>
-      <p className="game-victory-kicker">FACILITY ACCESS · COMPLETE</p>
-      <h2 id="game-victory-title">YOU ESCAPED!</h2>
-      <p className="game-victory-description">
-        You solved every puzzle, restored the facility, and made it out. Well
-        done.
-      </p>
-      <div className="game-victory-stats">
-        <div>
-          <span>TIME REMAINING</span>
-          <strong>{formatTime(timeRemaining)}</strong>
-        </div>
-        <div>
-          <span>HINTS USED</span>
-          <strong>
-            {hintsUsed} / {gameConfig.maximumHints}
-          </strong>
-        </div>
-      </div>
-      <div className="game-victory-actions">
-        <button
-          className="game-victory-button"
-          onClick={onPlayAgain}
-          type="button"
-        >
-          PLAY AGAIN
-        </button>
-        <Link className="game-victory-menu-link" href="/">
-          RETURN TO MAIN MENU
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function GameOverOverlay({ onRestart }: { onRestart: () => void }) {
-  return (
-    <div
-      aria-labelledby="game-over-title"
-      aria-modal="true"
-      className="game-over"
-      role="dialog"
-    >
-      <div aria-hidden="true" className="game-over-mark">
-        <span>!</span>
-      </div>
-      <p className="game-over-kicker">FACILITY LOCKDOWN</p>
-      <h2 id="game-over-title">GAME OVER</h2>
-      <p className="game-over-description">
-        Time ran out before you could escape. Start again and see if you can
-        find your way out.
-      </p>
-      <div className="game-over-actions">
-        <button className="game-over-restart" onClick={onRestart} type="button">
-          RESTART
-        </button>
-        <Link className="game-over-menu-link" href="/">
-          RETURN TO MAIN MENU
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function HintPanel({
-  open,
-  objectiveTitle,
-  hintsRemaining,
-  revealedHint,
-  notice,
-  disabled,
-  onClose,
-  onReveal,
-}: {
-  open: boolean;
-  objectiveTitle: string;
-  hintsRemaining: number;
-  revealedHint: RevealedHint | null;
-  notice: string | null;
-  disabled: boolean;
-  onClose: () => void;
-  onReveal: () => void;
-}) {
-  return (
-    <section
-      aria-hidden={!open}
-      aria-label="Hint panel"
-      className={`game-hint-panel${open ? " is-open" : ""}`}
-      id="game-hint-panel"
-      inert={!open}
-    >
-      <header className="game-hint-panel-header">
-        <div>
-          <span>FIELD NOTES</span>
-          <strong>{hintsRemaining} HINTS LEFT</strong>
-        </div>
-        <button
-          aria-label="Close hint panel"
-          className="game-hint-panel-close"
-          onClick={onClose}
-          type="button"
-        >
-          ×
-        </button>
-      </header>
-      <p className="game-hint-objective">{objectiveTitle}</p>
-      {revealedHint ? (
-        <div
-          className="game-hint-clue"
-          key={`${revealedHint.objectiveId}-${revealedHint.step}`}
-        >
-          <span>CLUE {revealedHint.step}</span>
-          <p>{revealedHint.text}</p>
-        </div>
-      ) : (
-        <p className="game-hint-placeholder">
-          Reveal a clue for your current objective.
-        </p>
-      )}
-      {notice ? (
-        <p className="game-hint-notice" role="status">
-          {notice}
-        </p>
-      ) : null}
-      {hintsRemaining === 0 ? (
-        <p className="game-hint-exhausted">
-          You have used all three hints for this playthrough.
-        </p>
-      ) : null}
-      <button
-        className="game-hint-reveal-button"
-        disabled={disabled || hintsRemaining === 0}
-        onClick={onReveal}
-        type="button"
-      >
-        {hintsRemaining === 0 ? "NO HINTS LEFT" : "REVEAL NEXT CLUE"}
-      </button>
-    </section>
-  );
-}
+import { GameHeader } from "./game-header";
+import { GameOverScreen } from "./game-over-screen";
+import { InteractionPanel } from "./interaction-panel";
+import { InventoryPanel } from "./inventory-panel";
+import { ObjectivePanel } from "./objective-panel";
+import { PuzzleModal } from "./puzzle-modal";
+import { RoomView } from "./room-view";
+import { TransitionOverlay } from "./transition-overlay";
+import type {
+  Feedback,
+  GameStatus,
+  RevealedHint,
+  RoomTransition,
+  TransitionPhase,
+} from "./types";
+import { VictoryScreen } from "./victory-screen";
 
 function GameLaunchNotice({
   title,
@@ -574,6 +66,15 @@ function GameLaunchNotice({
 }
 
 export default function GameScreen({ mode }: { mode: "new" | "continue" }) {
+  // With cacheComponents enabled, Next.js preserves /game in <Activity>.
+  // Keying by bfcacheId remounts cleanly on fresh push/replace navigations
+  // (e.g. Main Menu -> New Game / Start Fresh) instead of showing stale
+  // victory, game-over, or mid-run state.
+  const { bfcacheId } = useRouter();
+  return <GameScreenContent key={bfcacheId} mode={mode} />;
+}
+
+function GameScreenContent({ mode }: { mode: "new" | "continue" }) {
   const [launchStatus, setLaunchStatus] = useState<
     "loading" | "ready" | "unavailable"
   >("loading");
@@ -599,6 +100,7 @@ export default function GameScreen({ mode }: { mode: "new" | "continue" }) {
         if (shouldStartFresh) {
           setSavedGame(null);
           setFreshSession(true);
+          setSessionKey((current) => current + 1);
           setLaunchStatus("ready");
           return;
         }
@@ -703,8 +205,6 @@ function GameSession({
     initialSave?.remainingSeconds ?? gameConfig.startingDurationSeconds,
   );
   const deadlineRef = useRef<number | null>(null);
-  const stageScrollerRef = useRef<HTMLDivElement>(null);
-  const [fitWholeRoom, setFitWholeRoom] = useState(false);
   const [hintPanelOpen, setHintPanelOpen] = useState(false);
   const [revealedHint, setRevealedHint] = useState<RevealedHint | null>(() => {
     const savedHint = initialSave?.revealedHint;
@@ -717,6 +217,7 @@ function GameSession({
   });
   const [hintNotice, setHintNotice] = useState<string | null>(null);
   const [saveError, setSaveError] = useState(false);
+
   const room = rooms[roomIndex];
   const {
     collectedItemIds,
@@ -737,6 +238,7 @@ function GameSession({
           }
         : undefined,
     );
+
   const isVictory = gameStatus === "victory";
   const isGameOver = gameStatus === "game-over";
   const gameplayLocked = roomTransition !== null || gameStatus !== "playing";
@@ -745,14 +247,6 @@ function GameSession({
     solvedPuzzleIds,
     completedRoomIds,
   });
-
-  // On phones the room is wider than the screen and can be dragged
-  // sideways. Start each room centered. (No effect on desktop.)
-  useEffect(() => {
-    const scroller = stageScrollerRef.current;
-    if (!scroller) return;
-    scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
-  }, [roomIndex, fitWholeRoom]);
 
   useEffect(() => {
     if (gameStatus !== "playing") return;
@@ -1139,29 +633,6 @@ function GameSession({
     }
   }
 
-  function renderActivePuzzle() {
-    if (!activePuzzleId || gameplayLocked) return null;
-
-    const puzzleId = activePuzzleId;
-    const definition = puzzleDefinitions[puzzleId];
-    const onSolve = () => completePuzzle(puzzleId);
-
-    return (
-      <PuzzleDialog
-        onClose={() => setActivePuzzleId(null)}
-        title={definition.title}
-      >
-        {definition.kind === "security-code" ? (
-          <SecurityTerminalPuzzle definition={definition} onSolve={onSolve} />
-        ) : definition.kind === "sequence" ? (
-          <CircuitPuzzle definition={definition} onSolve={onSolve} />
-        ) : definition.kind === "keypad" ? (
-          <FinalAccessPuzzle definition={definition} onSolve={onSolve} />
-        ) : null}
-      </PuzzleDialog>
-    );
-  }
-
   const transitionObjective =
     roomTransition?.phase === "arrival" &&
     roomTransition.targetRoomIndex !== null
@@ -1184,16 +655,6 @@ function GameSession({
       hotspot.collectsItemId && findMissingPuzzle(hotspot.requiredPuzzleIds)
     );
   });
-  const feedbackTone =
-    feedback?.title &&
-    /NO EFFECT|REQUIRED|LOCKED|DENIED|ALREADY/.test(feedback.title)
-      ? "warning"
-      : feedback?.title &&
-          /UNLOCKED|REVEALED|INSTALLED|RESTORED|RECOVERED|COLLECTED|COMPLETE/.test(
-            feedback.title,
-          )
-        ? "success"
-        : "neutral";
   const timerDisplay = formatTime(remainingSeconds);
   const isTimerWarning = remainingSeconds <= gameConfig.lowTimeWarningSeconds;
   const hintForObjective =
@@ -1207,191 +668,43 @@ function GameSession({
         </p>
       ) : null}
       <div className="game-shell" inert={gameplayLocked}>
-        <header className="game-header">
-          <div className="game-header-main">
-            <Link
-              aria-disabled={gameplayLocked}
-              aria-label="Return to main menu"
-              className="game-back-link"
-              href="/"
-              onClick={(event) => {
-                if (gameplayLocked) event.preventDefault();
-              }}
-              tabIndex={gameplayLocked ? -1 : undefined}
-            >
-              <BackIcon />
-            </Link>
-            <div className="game-room-meta">
-              <p className="game-room-kicker">
-                FACILITY ACCESS · ROOM {roomIndex + 1}
-              </p>
-              <h1 className="game-room-heading">{room.title}</h1>
-            </div>
-          </div>
-          <div className="game-hud">
-            <div
-              aria-label={`Time remaining: ${timerDisplay}`}
-              aria-live="off"
-              className={`game-timer${isTimerWarning ? " is-warning" : ""}`}
-              role="timer"
-            >
-              <span className="game-hud-label">TIME LEFT</span>
-              <strong>{timerDisplay}</strong>
-              <span className="game-hud-note">
-                {isTimerWarning ? "LOW TIME" : "COUNTDOWN"}
-              </span>
-            </div>
-            <button
-              aria-controls="game-hint-panel"
-              aria-expanded={hintPanelOpen}
-              aria-label={
-                hintPanelOpen
-                  ? "Close hint panel"
-                  : `Open hint panel, ${hintsRemaining} hints remaining`
-              }
-              className={`game-hint-button${hintPanelOpen ? " is-open" : ""}`}
-              disabled={gameplayLocked || activePuzzleId !== null}
-              onClick={toggleHintPanel}
-              type="button"
-            >
-              <span className="game-hint-symbol">?</span>
-              <span className="game-hint-copy">
-                <strong>HINT</strong>
-                <small>{hintsRemaining} LEFT</small>
-              </span>
-            </button>
-            <HintPanel
-              disabled={gameplayLocked || activePuzzleId !== null}
-              hintsRemaining={hintsRemaining}
-              objectiveTitle={objective.title}
-              onClose={() => setHintPanelOpen(false)}
-              onReveal={revealCurrentHint}
-              open={hintPanelOpen}
-              notice={hintNotice}
-              revealedHint={hintForObjective}
-            />
-          </div>
-        </header>
+        <GameHeader
+          gameplayLocked={gameplayLocked}
+          hintNotice={hintNotice}
+          hintPanelOpen={hintPanelOpen}
+          hintsDisabled={gameplayLocked || activePuzzleId !== null}
+          hintsRemaining={hintsRemaining}
+          isTimerWarning={isTimerWarning}
+          objectiveTitle={objective.title}
+          onCloseHintPanel={() => setHintPanelOpen(false)}
+          onRevealHint={revealCurrentHint}
+          onToggleHintPanel={toggleHintPanel}
+          revealedHint={hintForObjective}
+          roomIndex={roomIndex}
+          roomTitle={room.title}
+          timerDisplay={timerDisplay}
+        />
 
-        <section
-          aria-label={`${room.title} environment`}
-          className={`game-stage${fitWholeRoom ? " is-fit" : ""}`}
-        >
-          {/* scroller = what you drag on phones; world = image + hotspots,
-              so the hotspots always stay on their objects */}
-          <div className="game-stage-scroller" ref={stageScrollerRef}>
-            <div className="game-stage-world">
-              <Image
-                alt={room.sceneDescription}
-                className="game-stage-image"
-                fill
-                preload
-                sizes="(max-width: 760px) 170vw, 100vw"
-                src={room.background}
-              />
-              {visibleHotspots.map((hotspot) => (
-                <HotspotButton
-                  disabled={gameplayLocked}
-                  key={hotspot.id}
-                  hotspot={hotspot}
-                  isCollecting={hotspot.collectsItemId === collectingItemId}
-                  isComplete={
-                    hotspot.puzzleIds !== undefined &&
-                    hotspot.puzzleIds.length > 0 &&
-                    hotspot.puzzleIds.every(isPuzzleSolved)
-                  }
-                  isExitReady={
-                    hotspot.kind === "exit" && isExitAvailable(hotspot)
-                  }
-                  onSelect={selectHotspot}
-                />
-              ))}
-            </div>
-          </div>
-          <div aria-hidden="true" className="game-stage-vignette" />
-          <div aria-hidden="true" className="game-stage-room-mark">
-            {String(roomIndex + 1).padStart(2, "0")} / 04
-          </div>
-          <div aria-hidden="true" className="game-stage-pan-hint" key={room.id}>
-            ← DRAG TO LOOK AROUND →
-          </div>
-          <button
-            aria-pressed={fitWholeRoom}
-            className="game-stage-view-toggle"
-            onClick={() => setFitWholeRoom((current) => !current)}
-            type="button"
-          >
-            {fitWholeRoom ? "ZOOM IN" : "SEE WHOLE ROOM"}
-          </button>
-        </section>
+        <RoomView
+          collectingItemId={collectingItemId}
+          gameplayLocked={gameplayLocked}
+          isExitAvailable={isExitAvailable}
+          isPuzzleSolved={isPuzzleSolved}
+          onSelectHotspot={selectHotspot}
+          room={room}
+          roomIndex={roomIndex}
+          visibleHotspots={visibleHotspots}
+        />
 
         <section aria-label="Game controls and status" className="game-footer">
-          <div
-            aria-atomic="true"
-            aria-live="polite"
-            className="game-objective"
-            role="status"
-          >
-            <div className="game-objective-copy">
-              <span className="game-objective-kicker">CURRENT OBJECTIVE</span>
-              <strong>{objective.title}</strong>
-              <p>{objective.description}</p>
-            </div>
-            <span className="game-objective-step">
-              STEP {objective.step} <span>/</span> {objective.total}
-            </span>
-          </div>
-
-          <div
-            aria-label={`Inventory, ${collectedItemIds.length} of ${inventoryItems.length} items collected`}
-            className="game-inventory"
-            role="group"
-          >
-            <div className="game-inventory-heading">
-              <span>INVENTORY</span>
-              <small>
-                {collectedItemIds.length} / {inventoryItems.length} COLLECTED
-              </small>
-            </div>
-            <div className="game-inventory-slots">
-              {inventoryItems.map((item, index) =>
-                collectedItemIds.includes(item.id) ? (
-                  <InventorySlot
-                    disabled={gameplayLocked}
-                    item={item}
-                    key={item.id}
-                    onSelect={selectInventoryItem}
-                    selected={selectedItemId === item.id}
-                  />
-                ) : (
-                  <div
-                    aria-label={`Empty inventory slot ${index + 1}`}
-                    className="game-inventory-slot is-empty"
-                    key={item.id}
-                  >
-                    <span aria-hidden="true">+</span>
-                  </div>
-                ),
-              )}
-            </div>
-          </div>
-
-          <div
-            aria-atomic="true"
-            aria-live="polite"
-            className="game-feedback"
-            data-tone={feedbackTone}
-            role="status"
-          >
-            <span className="game-feedback-mark" />
-            <div>
-              <strong>{feedback?.title ?? "INTERACTION GUIDE"}</strong>
-              <p>
-                {feedback?.description ??
-                  "Select a glowing object to inspect it. Collect useful items, then select one before using it on a matching mechanism."}
-              </p>
-            </div>
-          </div>
+          <ObjectivePanel objective={objective} />
+          <InventoryPanel
+            collectedItemIds={collectedItemIds}
+            disabled={gameplayLocked}
+            onSelectItem={selectInventoryItem}
+            selectedItemId={selectedItemId}
+          />
+          <InteractionPanel feedback={feedback} />
         </section>
       </div>
       {roomTransition && gameStatus === "playing" ? (
@@ -1405,14 +718,20 @@ function GameSession({
         />
       ) : null}
       {isVictory ? (
-        <VictoryOverlay
+        <VictoryScreen
           hintsUsed={hintsUsed}
           onPlayAgain={onRestart}
           timeRemaining={remainingSeconds}
         />
       ) : null}
-      {isGameOver ? <GameOverOverlay onRestart={onRestart} /> : null}
-      {renderActivePuzzle()}
+      {isGameOver ? <GameOverScreen onRestart={onRestart} /> : null}
+      {activePuzzleId && !gameplayLocked ? (
+        <PuzzleModal
+          onClose={() => setActivePuzzleId(null)}
+          onSolve={completePuzzle}
+          puzzleId={activePuzzleId}
+        />
+      ) : null}
     </main>
   );
 }

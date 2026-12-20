@@ -1,0 +1,95 @@
+.game-objective {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 15px;
+  border-color: #25384a;
+  background:
+    linear-gradient(105deg, rgb(140 81 36 / 16%), transparent 58%), #1b2937;
+}
+
+.game-objective-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.game-objective-kicker {
+  color: #f3a34a;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.game-objective-copy strong {
+  color: #fff3dc;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+
+.game-objective-copy p {
+  margin: 0;
+  color: #c0cbd2;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.game-objective-step {
+  flex: 0 0 auto;
+  padding: 7px 9px;
+  border: 1px solid rgb(243 163 74 / 38%);
+  border-radius: 5px;
+  color: #ffca83;
+  font-family: var(--font-geist-mono), Consolas, monospace;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.game-objective-step span {
+  padding: 0 3px;
+  color: #9da9b2;
+}
+
+@media (max-width: 760px) {
+  .game-objective {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 14px 16px;
+  }
+
+  .game-objective-kicker {
+    font-size: 9px;
+  }
+
+  .game-objective-copy strong {
+    font-size: 16px;
+  }
+
+  .game-objective-copy p {
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 420px) {
+  .game-objective {
+    align-items: flex-start;
+    padding: 12px 12px;
+  }
+
+  .game-objective-copy strong {
+    font-size: 14.5px;
+  }
+
+  .game-objective-copy p {
+    font-size: 12px;
+  }
+
+  .game-objective-step {
+    padding: 6px;
+    font-size: 8px;
+  }
+}

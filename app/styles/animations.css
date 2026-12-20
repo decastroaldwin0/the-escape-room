@@ -1,0 +1,287 @@
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes light-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 10px rgb(255 146 43 / 35%);
+  }
+
+  50% {
+    box-shadow: 0 0 24px rgb(255 146 43 / 80%);
+  }
+}
+
+@keyframes warning-pulse {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 3px #1b2b3a,
+      0 0 0 rgb(255 146 43 / 0%);
+  }
+
+  50% {
+    box-shadow:
+      inset 0 0 0 3px #1b2b3a,
+      0 0 26px rgb(255 146 43 / 38%);
+  }
+}
+
+@keyframes game-timer-warning {
+  0%,
+  100% {
+    box-shadow:
+      0 4px 0 #090f17,
+      0 0 0 0 rgb(255 115 87 / 0%);
+  }
+
+  50% {
+    box-shadow:
+      0 4px 0 #090f17,
+      0 0 0 4px rgb(255 115 87 / 15%);
+  }
+}
+
+@keyframes game-hint-reveal {
+  from {
+    transform: translateY(5px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes game-pan-hint {
+  0%,
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes game-hotspot-pulse {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.72;
+  }
+
+  75%,
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes item-collected {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+
+  45% {
+    transform: translate(-50%, -50%) scale(1.28);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(-50%, -50%) scale(0.45);
+    opacity: 0;
+  }
+}
+
+@keyframes mechanism-complete {
+  0% {
+    transform: scale(0.6) rotate(-35deg);
+    opacity: 0;
+  }
+
+  70% {
+    transform: scale(1.18);
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes inventory-select {
+  0% {
+    transform: scale(0.94);
+  }
+
+  70% {
+    transform: scale(1.08);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ventilation-open {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  42% {
+    transform: translate(-50%, -64%) scale(1.16);
+  }
+
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes cabinet-unlock {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) rotate(0);
+  }
+
+  25%,
+  75% {
+    transform: translate(-50%, -50%) rotate(-5deg);
+  }
+
+  50% {
+    transform: translate(-50%, -50%) rotate(5deg);
+  }
+}
+
+@keyframes game-fade-to-black {
+  from {
+    background: rgb(5 10 15 / 88%);
+  }
+
+  to {
+    background: #020405;
+  }
+}
+
+@keyframes game-fade-from-black {
+  from {
+    background: #020405;
+  }
+
+  to {
+    background: rgb(7 13 19 / 90%);
+  }
+}
+
+@keyframes game-message-arrive {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes game-victory-reveal {
+  from {
+    transform: scale(0.98);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes game-over-reveal {
+  from {
+    transform: scale(0.98);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes puzzle-error-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-4px);
+  }
+
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes puzzle-success-arrive {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes circuit-switch-on {
+  0% {
+    transform: scale(0.97);
+  }
+
+  65% {
+    transform: scale(1.025);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .game-hotspot::before {
+    animation: none;
+  }
+}

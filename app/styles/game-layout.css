@@ -1,0 +1,320 @@
+.game-screen {
+  min-height: 100svh;
+  padding: 22px clamp(14px, 3vw, 42px) 18px;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgb(72 96 119 / 22%), transparent 48%),
+    #101923;
+  color: #f4edda;
+}
+
+/* Shell fills the full width */
+.game-shell {
+  width: 100%;
+  margin: 0 auto;
+}
+
+.game-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(250px, 1fr);
+  gap: 10px;
+  margin-top: 15px;
+}
+
+/* Shared surface styling for footer panels */
+.game-inventory,
+.game-feedback,
+.game-objective {
+  min-height: 74px;
+  border: 3px solid #0a131d;
+  border-radius: 11px;
+  background: #1b2937;
+  box-shadow: 0 4px 0 #090f17;
+}
+
+/* Room transition overlay */
+.game-transition {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  background: rgb(5 10 15 / 91%);
+  color: #f4edda;
+  text-align: center;
+}
+
+.game-transition.is-fade-out {
+  animation: game-fade-to-black 400ms ease-in both;
+}
+
+.game-transition.is-arrival {
+  animation: game-fade-from-black 850ms ease-out both;
+  background: rgb(7 13 19 / 94%);
+}
+
+.game-transition-door {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.game-transition-door-frame {
+  position: relative;
+  width: min(34vw, 174px);
+  min-width: 128px;
+  aspect-ratio: 0.72;
+  padding: 8px;
+  overflow: visible;
+  border: 5px solid #586b7a;
+  border-bottom-width: 9px;
+  background: #101a23;
+  box-shadow:
+    inset 0 0 0 2px #0a1118,
+    0 0 0 4px #090f15,
+    0 15px 32px rgb(0 0 0 / 45%);
+  perspective: 700px;
+}
+
+.game-transition-door-leaf {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 3px solid #85929a;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 47%,
+      rgb(7 13 18 / 48%) 48% 51%,
+      transparent 52%
+    ),
+    linear-gradient(135deg, #53616b, #283641 54%, #17232d);
+  box-shadow:
+    inset 0 0 0 4px rgb(11 19 26 / 72%),
+    inset 0 0 18px rgb(0 0 0 / 50%);
+  transform-origin: left center;
+  transition:
+    transform 700ms cubic-bezier(0.25, 0.75, 0.25, 1),
+    filter 300ms ease;
+}
+
+.game-transition-door-panel {
+  position: absolute;
+  inset: 14% 14%;
+  border: 2px solid rgb(158 172 181 / 55%);
+  box-shadow: inset 0 0 0 4px rgb(13 23 31 / 42%);
+}
+
+.game-transition-door-handle {
+  position: absolute;
+  top: 50%;
+  right: 12%;
+  width: 7px;
+  height: 31px;
+  transform: translateY(-50%);
+  border: 2px solid #d5b679;
+  border-radius: 4px;
+  background: #664d30;
+}
+
+.game-transition-door-lock {
+  position: absolute;
+  top: 50%;
+  right: 7%;
+  width: 8px;
+  height: 8px;
+  transform: translateY(-50%);
+  border: 1px solid #f1a08b;
+  border-radius: 50%;
+  background: #c94d3b;
+  box-shadow: 0 0 12px rgb(201 77 59 / 60%);
+  transition:
+    background-color 240ms ease,
+    box-shadow 240ms ease,
+    transform 240ms ease;
+}
+
+.game-transition-door.is-unlocking .game-transition-door-lock,
+.game-transition-door.is-opening .game-transition-door-lock,
+.game-transition-door.is-fade-out .game-transition-door-lock {
+  transform: translateY(-50%) scale(1.2);
+  border-color: #b6efc8;
+  background: #55c47d;
+  box-shadow: 0 0 16px rgb(85 196 125 / 80%);
+}
+
+.game-transition-door.is-opening .game-transition-door-leaf,
+.game-transition-door.is-fade-out .game-transition-door-leaf {
+  filter: brightness(0.8);
+  transform: rotateY(-68deg);
+}
+
+.game-transition-door-status {
+  color: #aebac2;
+  font-family: var(--font-geist-mono), Consolas, monospace;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+}
+
+.game-transition-door.is-unlocking .game-transition-door-status,
+.game-transition-door.is-opening .game-transition-door-status,
+.game-transition-door.is-fade-out .game-transition-door-status {
+  color: #9de3b4;
+}
+
+.game-transition-copy {
+  max-width: 460px;
+  animation: game-message-arrive 360ms ease-out both;
+}
+
+.game-transition-copy > p {
+  margin: 0 0 8px;
+  color: #f3a34a;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+}
+
+.game-transition-copy h2 {
+  margin: 0;
+  color: #fff3dc;
+  font-size: clamp(24px, 5vw, 38px);
+  font-weight: 950;
+  letter-spacing: -0.035em;
+}
+
+.game-transition-copy > span {
+  display: block;
+  margin-top: 9px;
+  color: #c0cbd2;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.game-transition.is-arrival .game-transition-copy h2 {
+  color: #ffcc85;
+}
+
+/* Launch notice and save warning */
+.game-launch-notice {
+  display: flex;
+  width: min(100%, 500px);
+  min-height: min(60svh, 420px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 10svh auto 0;
+  padding: 28px;
+  border: 4px solid #09121b;
+  border-radius: 12px;
+  background: #172432;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
+  text-align: center;
+}
+
+.game-launch-notice > p {
+  margin: 0;
+  color: #f3a34a;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.game-launch-notice h1 {
+  margin: 0;
+  color: #f8f2e3;
+  font-size: clamp(28px, 7vw, 42px);
+  font-weight: 950;
+}
+
+.game-launch-notice > span {
+  color: #c0cbd2;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.game-launch-notice a {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+  padding: 0 16px;
+  border-radius: 6px;
+  background: #995b32;
+  color: #fff1e5;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+}
+
+.game-save-warning {
+  position: fixed;
+  z-index: 35;
+  top: 10px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 9px 13px;
+  border: 1px solid #a34a3b;
+  border-radius: 6px;
+  background: #39251f;
+  box-shadow: 0 5px 15px rgb(0 0 0 / 35%);
+  color: #ffb09d;
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .game-footer {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .game-screen {
+    display: flex;
+    min-height: 100dvh;
+    padding: 15px 14px max(18px, env(safe-area-inset-bottom));
+  }
+
+  /* header on top, panels on the bottom, scene centered in the free space */
+  .game-shell {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .game-footer {
+    grid-template-columns: 1fr;
+    gap: 9px;
+    margin-top: 12px;
+  }
+
+  .game-inventory,
+  .game-feedback,
+  .game-objective {
+    min-height: 84px;
+  }
+}
+
+@media (max-width: 420px) {
+  .game-screen {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .game-screen {
+    padding-top: 10px;
+  }
+}

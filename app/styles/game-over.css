@@ -1,0 +1,111 @@
+.game-over {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgb(126 54 41 / 20%), transparent 48%),
+    #120e0d;
+  color: #f4edda;
+  text-align: center;
+  animation: game-over-reveal 500ms ease-out both;
+}
+
+.game-over-mark {
+  display: grid;
+  width: 70px;
+  height: 70px;
+  place-items: center;
+  margin-bottom: 20px;
+  border: 2px solid #e48a70;
+  border-radius: 50%;
+  background: rgb(126 54 41 / 22%);
+  box-shadow: 0 0 0 7px rgb(202 85 61 / 9%);
+  color: #ff9a83;
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.game-over-kicker {
+  margin: 0 0 8px;
+  color: #ff9a83;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+}
+
+.game-over h2 {
+  margin: 0;
+  color: #fff1e5;
+  font-size: clamp(38px, 9vw, 68px);
+  font-weight: 950;
+  letter-spacing: -0.06em;
+}
+
+.game-over-description {
+  max-width: 390px;
+  margin: 12px 0 25px;
+  color: #d3c7c1;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.game-over-actions {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.game-over-restart {
+  min-width: 150px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 2px solid #090f15;
+  border-radius: 7px;
+  background: #99532f;
+  box-shadow: 0 4px 0 #050809;
+  color: #fff1e5;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.game-over-restart:hover {
+  transform: translateY(-2px);
+  background: #b76a3d;
+}
+
+.game-over-restart:focus-visible,
+.game-over-menu-link:focus-visible {
+  outline: 3px solid #ffd080;
+  outline-offset: 3px;
+}
+
+.game-over-menu-link {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  color: #d3c7c1;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.game-over-menu-link:hover {
+  color: #fff4df;
+}
