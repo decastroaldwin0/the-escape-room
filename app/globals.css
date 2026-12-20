@@ -1759,6 +1759,72 @@ button {
   object-position: center;
 }
 
+/* scroller + world: on desktop they just fill the stage.
+   On phones the world becomes wider than the screen and can be dragged. */
+.game-stage-scroller {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.game-stage-world {
+  position: absolute;
+  inset: 0;
+}
+
+.game-stage-pan-hint {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  bottom: 10px;
+  left: 50%;
+  padding: 5px 10px;
+  transform: translateX(-50%);
+  border: 1px solid rgb(236 186 121 / 40%);
+  border-radius: 999px;
+  background: rgb(12 20 29 / 85%);
+  color: #ffd9a3;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  pointer-events: none;
+  white-space: nowrap;
+  animation: game-pan-hint 5s ease forwards;
+}
+
+.game-stage-view-toggle {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  top: 8px;
+  right: 8px;
+  padding: 6px 9px;
+  border: 2px solid rgb(9 17 26 / 88%);
+  border-radius: 6px;
+  background: rgb(13 23 34 / 85%);
+  color: #ffd9a3;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+
+.game-stage-view-toggle:focus-visible {
+  outline: 3px solid #ffd080;
+  outline-offset: 2px;
+}
+
+@keyframes game-pan-hint {
+  0%,
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
 .game-stage-vignette {
   position: absolute;
   z-index: -1;
@@ -2223,14 +2289,24 @@ button {
 
 @media (max-width: 760px) {
   .game-screen {
-    padding: 15px 14px 18px;
+    display: flex;
+    min-height: 100dvh;
+    padding: 15px 14px max(18px, env(safe-area-inset-bottom));
+  }
+
+  /* header on top, panels on the bottom, scene centered in the free space */
+  .game-shell {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
   }
 
   .game-header {
+    width: 100%;
     align-items: stretch;
     flex-direction: column;
     gap: 12px;
-    margin-bottom: 12px;
+    margin: 0 0 12px;
   }
 
   .game-room-heading {
@@ -2238,15 +2314,74 @@ button {
   }
 
   .game-hud {
-    justify-content: flex-end;
+    justify-content: stretch;
   }
 
+  .game-timer {
+    flex: 1;
+  }
+
+  /* the stage uses the free screen height (never shorter than 16:9 so the
+     picture always covers the full width). The room is wider than the screen:
+     drag sideways to look around. */
   .game-stage {
     width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 9;
+    height: clamp(
+      max(230px, calc((100vw - 28px) * 0.5625)),
+      calc(100dvh - 490px),
+      560px
+    );
+    aspect-ratio: auto;
+    margin: auto 0;
     border-width: 3px;
     border-radius: 10px;
+  }
+
+  .game-stage-scroller {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .game-stage-scroller::-webkit-scrollbar {
+    display: none;
+  }
+
+  .game-stage-world {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: 100%;
+    aspect-ratio: 16 / 9;
+  }
+
+  .game-stage-pan-hint,
+  .game-stage-view-toggle {
+    display: block;
+  }
+
+  /* "SEE WHOLE ROOM": full 16:9 picture, nothing cropped, no dragging */
+  .game-stage.is-fit {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .game-stage.is-fit .game-stage-scroller {
+    overflow: hidden;
+  }
+
+  .game-stage.is-fit .game-stage-world {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    aspect-ratio: auto;
+  }
+
+  .game-stage.is-fit .game-stage-pan-hint {
+    display: none;
   }
 
   .game-stage-room-mark {
@@ -2271,18 +2406,25 @@ button {
     height: 22px;
   }
 
+  /* labels hidden by default on phones (they overlapped each other);
+     they show when a hotspot is tapped / focused */
   .game-hotspot-label {
     top: calc(100% + 4px);
     max-width: 118px;
     padding: 4px 5px;
     font-size: 8px;
-    opacity: 1;
+    opacity: 0;
     transform: translate(-50%, 0);
   }
 
   .game-hotspot[data-align="right"] .game-hotspot-label,
   .game-hotspot[data-align="left"] .game-hotspot-label {
     transform: translateY(0);
+  }
+
+  .game-hotspot:hover,
+  .game-hotspot:focus-visible {
+    z-index: 6;
   }
 
   .game-footer {
@@ -2294,7 +2436,44 @@ button {
   .game-inventory,
   .game-feedback,
   .game-objective {
-    min-height: 66px;
+    min-height: 84px;
+  }
+
+  .game-objective {
+    padding: 14px 16px;
+  }
+
+  .game-objective-kicker {
+    font-size: 9px;
+  }
+
+  .game-objective-copy strong {
+    font-size: 16px;
+  }
+
+  .game-objective-copy p {
+    font-size: 12.5px;
+  }
+
+  .game-inventory-heading span {
+    font-size: 12px;
+  }
+
+  .game-inventory-heading small {
+    font-size: 8px;
+  }
+
+  .game-inventory-slot {
+    width: 50px;
+    height: 50px;
+  }
+
+  .game-feedback strong {
+    font-size: 10px;
+  }
+
+  .game-feedback p {
+    font-size: 12.5px;
   }
 
   .game-objective,
@@ -2364,30 +2543,65 @@ button {
   }
 
   .game-inventory-slot {
-    width: 37px;
-    height: 37px;
+    width: 44px;
+    height: 44px;
   }
 
   .game-feedback p {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .game-objective {
     align-items: flex-start;
-    padding: 9px 10px;
+    padding: 12px 12px;
   }
 
   .game-objective-copy strong {
-    font-size: 12px;
+    font-size: 14.5px;
   }
 
   .game-objective-copy p {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .game-objective-step {
     padding: 6px;
     font-size: 8px;
+  }
+}
+
+/* phones / small tablets in landscape: keep 16:9 so hotspots stay accurate */
+@media (max-height: 520px) and (orientation: landscape) {
+  .game-screen {
+    padding-top: 10px;
+  }
+
+  .game-header {
+    margin-bottom: 8px;
+  }
+
+  .game-stage {
+    width: min(100%, calc((100svh - 100px) * 16 / 9));
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  /* no panning needed here, the whole room fits */
+  .game-stage-scroller {
+    overflow: hidden;
+  }
+
+  .game-stage-world {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    aspect-ratio: auto;
+  }
+
+  .game-stage-pan-hint,
+  .game-stage-view-toggle {
+    display: none;
   }
 }
 
@@ -3011,11 +3225,19 @@ button {
   }
 }
 
+/* ==========================================================
+   PUZZLE DIALOGS (responsive)
+   ========================================================== */
+
 .puzzle-overlay {
   position: fixed;
   z-index: 20;
   inset: 0;
   display: grid;
+  grid-template-columns: minmax(
+    0,
+    1fr
+  ); /* FIX: column can't grow past the screen */
   place-items: center;
   padding: 18px;
   background: rgb(4 9 14 / 82%);
@@ -3024,8 +3246,10 @@ button {
 
 .puzzle-dialog {
   width: min(100%, 680px);
+  min-width: 0; /* FIX: content can't force it wider than the screen */
   max-height: min(90svh, 850px);
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 4px solid #09121b;
   border-radius: 14px;
   background: #172432;
@@ -3033,6 +3257,12 @@ button {
     inset 0 0 0 1px rgb(179 199 214 / 13%),
     0 16px 48px rgb(0 0 0 / 55%);
   color: #f4edda;
+}
+
+.puzzle-dialog-header > div,
+.puzzle-panel,
+.puzzle-code-form {
+  min-width: 0;
 }
 
 .puzzle-dialog-header {
@@ -3345,33 +3575,146 @@ button {
   font-size: 9px;
 }
 
+/* ---------- phones ---------- */
 @media (max-width: 520px) {
   .puzzle-overlay {
     padding: 10px;
   }
 
   .puzzle-dialog {
-    max-height: 94svh;
+    max-height: 92svh;
     border-width: 3px;
     border-radius: 10px;
   }
 
   .puzzle-dialog-header,
   .puzzle-dialog-content {
-    padding: 13px;
+    padding: 12px;
+  }
+
+  .puzzle-dialog-header {
+    gap: 10px;
+  }
+
+  .puzzle-dialog-header h2 {
+    font-size: 17px;
+  }
+
+  .puzzle-close-button {
+    min-height: 32px;
+    padding: 0 10px;
+  }
+
+  .puzzle-panel {
+    gap: 11px;
+  }
+
+  .puzzle-instructions {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  /* records */
+  .puzzle-record-list {
+    gap: 6px;
   }
 
   .puzzle-record {
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 5px 8px;
-    padding: 8px;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 2px 8px;
+    padding: 7px 8px;
+    font-size: 10.5px;
   }
 
   .puzzle-record span {
     grid-column: 2;
   }
+
+  /* code input: input and button share the row */
+  .puzzle-code-entry {
+    gap: 7px;
+  }
+
+  .puzzle-code-entry input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    min-height: 40px;
+    font-size: 17px;
+    letter-spacing: 0.14em;
+  }
+
+  .puzzle-code-entry button {
+    min-width: 76px;
+    min-height: 40px;
+  }
+
+  /* sequence boxes */
+  .puzzle-sequence-progress {
+    gap: 6px;
+  }
+
+  .puzzle-sequence-progress span {
+    min-height: 38px;
+    font-size: 16px;
+  }
+
+  /* switches */
+  .puzzle-switch-grid {
+    gap: 8px;
+  }
+
+  .puzzle-switch {
+    min-height: 54px;
+    gap: 8px;
+  }
+
+  .puzzle-switch strong {
+    font-size: 16px;
+  }
+
+  /* keypad */
+  .puzzle-keypad-display {
+    min-height: 42px;
+    font-size: 18px;
+  }
+
+  .puzzle-keypad {
+    gap: 6px;
+    max-width: 280px;
+  }
+
+  .puzzle-keypad button {
+    min-height: 42px;
+    font-size: 15px;
+  }
+
+  .puzzle-keypad .puzzle-keypad-clear {
+    min-height: 34px;
+  }
+
+  .puzzle-success {
+    padding: 10px;
+    font-size: 11.5px;
+  }
 }
 
+/* ---------- very short screens (phone in landscape) ---------- */
+@media (max-height: 520px) {
+  .puzzle-dialog {
+    max-height: 96svh;
+  }
+
+  .puzzle-dialog-content {
+    padding: 10px 12px;
+  }
+
+  .puzzle-switch {
+    min-height: 44px;
+  }
+}
+
+/* ---------- animations ---------- */
 @keyframes puzzle-error-shake {
   0%,
   100% {
