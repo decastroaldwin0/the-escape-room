@@ -1,0 +1,200 @@
+.game-hint-button {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px 6px 7px;
+  border: 3px solid #0a131d;
+  border-radius: 10px;
+  background: #263648;
+  box-shadow: 0 4px 0 #090f17;
+  color: #f4edda;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease,
+    opacity 150ms ease;
+}
+
+.game-hint-button:hover:not(:disabled),
+.game-hint-button.is-open {
+  transform: translateY(-1px);
+  background: #3a526a;
+}
+
+.game-hint-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.game-hint-button:focus-visible,
+.game-hint-panel-close:focus-visible,
+.game-hint-reveal-button:focus-visible {
+  outline: 3px solid #ffd080;
+  outline-offset: 3px;
+}
+
+.game-hint-symbol {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  border-radius: 8px;
+  background: #111b26;
+  color: #ffad41;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.game-hint-copy {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+}
+
+.game-hint-copy strong {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.game-hint-copy small {
+  color: #f3a34a;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.game-hint-panel {
+  position: absolute;
+  z-index: 15;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(340px, calc(100vw - 32px));
+  padding: 14px;
+  transform: translateY(-8px) scale(0.98);
+  border: 3px solid #09121b;
+  border-radius: 10px;
+  background: #172432;
+  box-shadow:
+    inset 0 0 0 1px rgb(179 199 214 / 12%),
+    0 12px 30px rgb(0 0 0 / 48%);
+  color: #f4edda;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    visibility 180ms ease;
+  visibility: hidden;
+}
+
+.game-hint-panel.is-open {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.game-hint-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgb(139 160 175 / 24%);
+}
+
+.game-hint-panel-header > div {
+  display: grid;
+  gap: 4px;
+}
+
+.game-hint-panel-header span,
+.game-hint-clue span {
+  color: #f3a34a;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+}
+
+.game-hint-panel-header strong {
+  color: #fff3dc;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.game-hint-panel-close {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid #526779;
+  border-radius: 5px;
+  background: #101b25;
+  color: #e8dfcb;
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.game-hint-objective {
+  margin: 11px 0 8px;
+  color: #ffcc85;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.game-hint-placeholder,
+.game-hint-clue p,
+.game-hint-notice,
+.game-hint-exhausted {
+  margin: 0;
+  color: #c0cbd2;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.game-hint-clue {
+  display: grid;
+  gap: 5px;
+  padding: 10px;
+  border: 1px solid rgb(243 163 74 / 30%);
+  border-radius: 6px;
+  background: rgb(102 65 34 / 22%);
+  animation: game-hint-reveal 260ms ease-out both;
+}
+
+.game-hint-notice,
+.game-hint-exhausted {
+  margin-top: 8px;
+  color: #ffb078;
+}
+
+.game-hint-reveal-button {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 12px;
+  border: 2px solid #0a131d;
+  border-radius: 6px;
+  background: #8d552d;
+  box-shadow: 0 3px 0 #090f17;
+  color: #fff3dc;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  transition:
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.game-hint-reveal-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #a96a37;
+}
+
+.game-hint-reveal-button:disabled {
+  color: #a5b0b8;
+  cursor: not-allowed;
+  opacity: 0.62;
+}
