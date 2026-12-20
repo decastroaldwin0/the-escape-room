@@ -3,9 +3,13 @@
 import { useCallback, useRef, useState } from "react";
 import { puzzleDefinitions, type PuzzleId } from "../data/puzzles";
 
-export function usePuzzleProgress() {
-  const [solvedPuzzleIds, setSolvedPuzzleIds] = useState<PuzzleId[]>([]);
-  const solvedPuzzleIdsRef = useRef(new Set<PuzzleId>());
+export function usePuzzleProgress(initialSolvedPuzzleIds: PuzzleId[] = []) {
+  const [solvedPuzzleIds, setSolvedPuzzleIds] = useState<PuzzleId[]>([
+    ...initialSolvedPuzzleIds,
+  ]);
+  const solvedPuzzleIdsRef = useRef(
+    new Set<PuzzleId>(initialSolvedPuzzleIds),
+  );
 
   const isPuzzleSolved = useCallback(
     (puzzleId: PuzzleId) => solvedPuzzleIds.includes(puzzleId),

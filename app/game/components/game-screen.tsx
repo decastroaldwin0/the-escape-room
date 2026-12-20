@@ -9,14 +9,25 @@ import {
   type InventoryItem,
   type InventoryItemId,
 } from "../data/items";
+import { hintsByObjective } from "../data/hints";
 import { gameConfig } from "../data/game-config";
 import { useHints } from "../hooks/use-hints";
-import { getCurrentObjective } from "../data/objectives";
+import {
+  getCurrentObjective,
+} from "../data/objectives";
 import { puzzleDefinitions, type PuzzleId } from "../data/puzzles";
 import { rooms, type RoomHotspot } from "../data/rooms";
 import { useInventory } from "../hooks/use-inventory";
 import { usePuzzleProgress } from "../hooks/use-puzzle-progress";
 import { resolveItemUse } from "../lib/item-usage";
+import {
+  clearSaveGame,
+  consumeNewGameIntent,
+  createSaveGame,
+  readSaveGame,
+  writeSaveGame,
+  type SaveGame,
+} from "../lib/save-game";
 import { PuzzleDialog } from "./puzzle-dialog";
 import {
   CircuitPuzzle,
@@ -381,7 +392,15 @@ function TransitionOverlay({
   );
 }
 
-function VictoryOverlay() {
+function VictoryOverlay({
+  timeRemaining,
+  hintsUsed,
+  onPlayAgain,
+}: {
+  timeRemaining: number;
+  hintsUsed: number;
+  onPlayAgain: () => void;
+}) {
   return (
     <div
       aria-labelledby="game-victory-title"
@@ -395,16 +414,40 @@ function VictoryOverlay() {
       <p className="game-victory-kicker">FACILITY ACCESS · COMPLETE</p>
       <h2 id="game-victory-title">YOU ESCAPED!</h2>
       <p className="game-victory-description">
-        The emergency bulkhead opens, and you step out of the facility.
+        You solved every puzzle, restored the facility, and made it out. Well
+        done.
       </p>
-      <Link className="game-victory-button" href="/">
-        RETURN TO MAIN MENU
-      </Link>
+      <div className="game-victory-stats">
+        <div>
+          <span>TIME REMAINING</span>
+          <strong>{formatTime(timeRemaining)}</strong>
+        </div>
+        <div>
+          <span>HINTS USED</span>
+          <strong>{hintsUsed} / {gameConfig.maximumHints}</strong>
+        </div>
+      </div>
+      <div className="game-victory-actions">
+        <button
+          className="game-victory-button"
+          onClick={onPlayAgain}
+          type="button"
+        >
+          PLAY AGAIN
+        </button>
+        <Link className="game-victory-menu-link" href="/">
+          RETURN TO MAIN MENU
+        </Link>
+      </div>
     </div>
   );
 }
 
-function GameOverOverlay({ onRestart }: { onRestart: () => void }) {
+function GameOverOverlay({
+  onRestart,
+}: {
+  onRestart: () => void;
+}) {
   return (
     <div
       aria-labelledby="game-over-title"
@@ -421,9 +464,14 @@ function GameOverOverlay({ onRestart }: { onRestart: () => void }) {
         Time ran out before you could escape. Start again and see if you can
         find your way out.
       </p>
-      <button className="game-over-restart" onClick={onRestart} type="button">
-        RESTART
-      </button>
+      <div className="game-over-actions">
+        <button className="game-over-restart" onClick={onRestart} type="button">
+          RESTART
+        </button>
+        <Link className="game-over-menu-link" href="/">
+          RETURN TO MAIN MENU
+        </Link>
+      </div>
     </div>
   );
 }
@@ -505,19 +553,139 @@ function HintPanel({
   );
 }
 
-export default function GameScreen() {
-  const [playthroughId, setPlaythroughId] = useState(0);
+function GameLaunchNotice({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <main className="game-screen">
+      <section aria-labelledby="game-launch-title" className="game-launch-notice">
+        <p>FACILITY ACCESS · SAVE STATUS</p>
+        <h1 id="game-launch-title">{title}</h1>
+        <span>{description}</span>
+        <Link href="/">RETURN TO MAIN MENU</Link>
+      </section>
+    </main>
+  );
+}
+
+export default function GameScreen({
+  mode,
+}: {
+  mode: "new" | "continue";
+}) {
+  const [launchStatus, setLaunchStatus] = useState<
+    "loading" | "ready" | "unavailable"
+  >("loading");
+  const [savedGame, setSavedGame] = useState<SaveGame | null>(null);
+  const [freshSession, setFreshSession] = useState(mode === "new");
+  const [sessionKey, setSessionKey] = useState(0);
+  const [launchError, setLaunchError] = useState(
+    "No valid saved game is available to continue.",
+  );
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      if (mode === "new") {
+        const shouldStartFresh = consumeNewGameIntent();
+        if (shouldStartFresh && !clearSaveGame()) {
+          setLaunchError("Browser storage is unavailable, so a fresh game could not be started safely.");
+          setLaunchStatus("unavailable");
+          return;
+        }
+
+        if (shouldStartFresh) {
+          setSavedGame(null);
+          setFreshSession(true);
+          setLaunchStatus("ready");
+          return;
+        }
+
+        const result = readSaveGame();
+        if (result.status === "available") {
+          setSavedGame(result.save);
+          setFreshSession(false);
+          setLaunchStatus("ready");
+        } else if (result.status === "unavailable") {
+          setLaunchError(
+            "Browser storage is unavailable. Enable local storage and try again.",
+          );
+          setLaunchStatus("unavailable");
+        } else {
+          setSavedGame(null);
+          setFreshSession(true);
+          setLaunchStatus("ready");
+        }
+        return;
+      }
+
+      const result = readSaveGame();
+      if (result.status === "available") {
+        setSavedGame(result.save);
+        setFreshSession(false);
+        setLaunchStatus("ready");
+        return;
+      }
+
+      setLaunchError(
+        result.status === "unavailable"
+          ? "Browser storage is unavailable. Enable local storage and try again."
+          : "No valid saved game is available to continue.",
+      );
+      setLaunchStatus("unavailable");
+    }, 0);
+
+    return () => window.clearTimeout(timeout);
+  }, [mode]);
+
+  function restartPlaythrough() {
+    clearSaveGame();
+    setSavedGame(null);
+    setFreshSession(true);
+    setSessionKey((current) => current + 1);
+  }
+
+  if (launchStatus !== "ready") {
+    return (
+      <GameLaunchNotice
+        description={
+          launchStatus === "loading"
+            ? "Checking your saved mission data."
+            : launchError
+        }
+        title={launchStatus === "loading" ? "LOADING GAME" : "SAVE UNAVAILABLE"}
+      />
+    );
+  }
 
   return (
     <GameSession
-      key={playthroughId}
-      onRestart={() => setPlaythroughId((current) => current + 1)}
+      initialSave={freshSession ? null : savedGame}
+      key={sessionKey}
+      onRestart={restartPlaythrough}
     />
   );
 }
 
-function GameSession({ onRestart }: { onRestart: () => void }) {
-  const [roomIndex, setRoomIndex] = useState(0);
+function GameSession({
+  initialSave,
+  onRestart,
+}: {
+  initialSave: SaveGame | null;
+  onRestart: () => void;
+}) {
+  const initialRoomIndex = initialSave
+    ? rooms.findIndex((entry) => entry.id === initialSave.currentRoomId)
+    : 0;
+  const [roomIndex, setRoomIndex] = useState(
+    initialRoomIndex < 0 ? 0 : initialRoomIndex,
+  );
+  const [completedRoomIds, setCompletedRoomIds] = useState<string[]>(
+    initialSave?.completedRoomIds ?? [],
+  );
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [activePuzzleId, setActivePuzzleId] = useState<PuzzleId | null>(null);
   const [collectingItemId, setCollectingItemId] =
@@ -525,14 +693,29 @@ function GameSession({ onRestart }: { onRestart: () => void }) {
   const [roomTransition, setRoomTransition] = useState<RoomTransition | null>(
     null,
   );
-  const [gameStatus, setGameStatus] = useState<GameStatus>("playing");
-  const [remainingSeconds, setRemainingSeconds] = useState(
-    gameConfig.startingDurationSeconds,
+  const [gameStatus, setGameStatus] = useState<GameStatus>(
+    initialSave?.status ?? "playing",
   );
-  const gameStatusRef = useRef<GameStatus>("playing");
+  const [remainingSeconds, setRemainingSeconds] = useState(
+    initialSave?.remainingSeconds ?? gameConfig.startingDurationSeconds,
+  );
+  const gameStatusRef = useRef<GameStatus>(initialSave?.status ?? "playing");
+  const startingRemainingSecondsRef = useRef(
+    initialSave?.remainingSeconds ?? gameConfig.startingDurationSeconds,
+  );
+  const deadlineRef = useRef<number | null>(null);
   const [hintPanelOpen, setHintPanelOpen] = useState(false);
-  const [revealedHint, setRevealedHint] = useState<RevealedHint | null>(null);
+  const [revealedHint, setRevealedHint] = useState<RevealedHint | null>(() => {
+    const savedHint = initialSave?.revealedHint;
+    if (!savedHint) return null;
+
+    return {
+      ...savedHint,
+      text: hintsByObjective[savedHint.objectiveId][savedHint.step - 1],
+    };
+  });
   const [hintNotice, setHintNotice] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState(false);
   const room = rooms[roomIndex];
   const {
     collectedItemIds,
@@ -540,25 +723,44 @@ function GameSession({ onRestart }: { onRestart: () => void }) {
     selectedItem,
     selectedItemId,
     toggleSelectedItem,
-  } = useInventory();
-  const { isPuzzleSolved, solvePuzzle, solvedPuzzleIds } = usePuzzleProgress();
-  const { hintsRemaining, revealHint } = useHints();
+  } = useInventory(initialSave?.collectedItemIds);
+  const { isPuzzleSolved, solvePuzzle, solvedPuzzleIds } =
+    usePuzzleProgress(initialSave?.solvedPuzzleIds);
+  const {
+    hintsRemaining,
+    hintsUsed,
+    objectiveHintSteps,
+    revealHint,
+  } = useHints(
+    initialSave
+      ? {
+          hintsUsed:
+            gameConfig.maximumHints - initialSave.hintsRemaining,
+          objectiveHintSteps: initialSave.objectiveHintSteps,
+        }
+      : undefined,
+  );
   const isVictory = gameStatus === "victory";
   const isGameOver = gameStatus === "game-over";
   const gameplayLocked = roomTransition !== null || gameStatus !== "playing";
   const objective = getCurrentObjective(room.id, {
     collectedItemIds,
     solvedPuzzleIds,
+    completedRoomIds,
   });
 
   useEffect(() => {
     if (gameStatus !== "playing") return;
+    if (deadlineRef.current === null) {
+      deadlineRef.current =
+        Date.now() + startingRemainingSecondsRef.current * 1000;
+    }
 
-    const deadline = Date.now() + gameConfig.startingDurationSeconds * 1000;
     const updateRemainingTime = () => {
+      if (deadlineRef.current === null) return;
       const nextRemaining = Math.max(
         0,
-        Math.ceil((deadline - Date.now()) / 1000),
+        Math.ceil((deadlineRef.current - Date.now()) / 1000),
       );
       setRemainingSeconds((current) =>
         current === nextRemaining ? current : nextRemaining,
@@ -638,6 +840,7 @@ function GameSession({ onRestart }: { onRestart: () => void }) {
         const nextObjective = getCurrentObjective(nextRoom.id, {
           collectedItemIds,
           solvedPuzzleIds,
+          completedRoomIds,
         });
         setRoomIndex(roomTransition.targetRoomIndex);
         setHintPanelOpen(false);
@@ -655,7 +858,46 @@ function GameSession({ onRestart }: { onRestart: () => void }) {
     }, durations[roomTransition.phase]);
 
     return () => window.clearTimeout(timeout);
-  }, [roomTransition, collectedItemIds, solvedPuzzleIds, gameStatus]);
+  }, [
+    roomTransition,
+    collectedItemIds,
+    solvedPuzzleIds,
+    completedRoomIds,
+    gameStatus,
+  ]);
+
+  useEffect(() => {
+    const save = createSaveGame({
+      status: gameStatus,
+      currentRoomId: room.id,
+      completedRoomIds,
+      collectedItemIds,
+      solvedPuzzleIds,
+      remainingSeconds,
+      hintsRemaining,
+      objectiveHintSteps,
+      revealedHint: revealedHint
+        ? {
+            objectiveId: revealedHint.objectiveId,
+            step: revealedHint.step,
+          }
+        : null,
+    });
+    const failed = !writeSaveGame(save);
+    const timeout = window.setTimeout(() => setSaveError(failed), 0);
+
+    return () => window.clearTimeout(timeout);
+  }, [
+    gameStatus,
+    room.id,
+    completedRoomIds,
+    collectedItemIds,
+    solvedPuzzleIds,
+    remainingSeconds,
+    hintsRemaining,
+    objectiveHintSteps,
+    revealedHint,
+  ]);
 
   function findMissingPuzzle(requiredPuzzleIds?: readonly PuzzleId[]) {
     return requiredPuzzleIds?.find((puzzleId) => !isPuzzleSolved(puzzleId));
@@ -805,6 +1047,9 @@ function GameSession({ onRestart }: { onRestart: () => void }) {
     if (hotspot.kind === "exit") {
       dismissHintForProgress();
       setActivePuzzleId(null);
+      setCompletedRoomIds((current) =>
+        current.includes(room.id) ? current : [...current, room.id],
+      );
       setRoomTransition({
         phase: "cleared",
         targetRoomIndex:
@@ -920,7 +1165,7 @@ function GameSession({ onRestart }: { onRestart: () => void }) {
     roomTransition.targetRoomIndex !== null
       ? getCurrentObjective(
           rooms[roomTransition.targetRoomIndex].id,
-          { collectedItemIds, solvedPuzzleIds },
+          { collectedItemIds, solvedPuzzleIds, completedRoomIds },
         )
       : null;
   const visibleHotspots = room.hotspots.filter((hotspot) => {
@@ -955,6 +1200,11 @@ function GameSession({ onRestart }: { onRestart: () => void }) {
 
   return (
     <main aria-busy={gameplayLocked} className="game-screen">
+      {saveError ? (
+        <p className="game-save-warning" role="alert">
+          Progress could not be saved in this browser.
+        </p>
+      ) : null}
       <div className="game-shell" inert={gameplayLocked}>
         <header className="game-header">
           <div className="game-header-main">
@@ -1136,7 +1386,13 @@ function GameSession({ onRestart }: { onRestart: () => void }) {
           transition={roomTransition}
         />
       ) : null}
-      {isVictory ? <VictoryOverlay /> : null}
+      {isVictory ? (
+        <VictoryOverlay
+          hintsUsed={hintsUsed}
+          onPlayAgain={onRestart}
+          timeRemaining={remainingSeconds}
+        />
+      ) : null}
       {isGameOver ? <GameOverOverlay onRestart={onRestart} /> : null}
       {renderActivePuzzle()}
     </main>
