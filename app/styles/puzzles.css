@@ -323,23 +323,24 @@
 .puzzle-keypad {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
+  width: 100%; /* stops the auto margins from shrinking it */
   max-width: 340px;
   margin: 0 auto;
 }
 
 .puzzle-keypad button {
-  min-height: 48px;
+  min-height: 60px;
   font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 16px;
+  font-size: 22px;
 }
 
 .puzzle-keypad .puzzle-keypad-clear {
   grid-column: 1 / -1;
-  min-height: 38px;
+  min-height: 44px;
   background: #5a3d2c;
   font-family: inherit;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 /* ---------- phones ---------- */
